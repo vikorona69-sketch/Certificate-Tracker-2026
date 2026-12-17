@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Completion Tracker 2026 | Read-Only Monitoring (Kolom L)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse for robust CSV parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#F4F6FA',
+                        navy: '#0F172A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F6FA;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.07) 0px, transparent 48%),
+                radial-gradient(at 50% 100%, rgba(147, 51, 234, 0.05) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #0F172A;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .card-surface {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .card-surface:hover {
+            box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-card {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.14);
+        }
+        .header-glass {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0F172A 100%);
+            box-shadow: 0 16px 40px -16px rgba(15, 23, 42, 0.55);
+        }
+        @keyframes msgFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.2deg); }
+        }
+        .animate-msg-float {
+            animation: msgFloat 4.8s ease-in-out infinite;
+        }
+        @keyframes auroraDrift {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+            50% { transform: translate(28px, -12px) scale(1.15); opacity: 0.75; }
+        }
+        .animate-aurora {
+            animation: auroraDrift 7.5s ease-in-out infinite;
+        }
+        @keyframes auroraDriftAlt {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.35; }
+            50% { transform: translate(-24px, 10px) scale(1.12); opacity: 0.65; }
+        }
+        .animate-aurora-alt {
+            animation: auroraDriftAlt 9s ease-in-out infinite;
+        }
+        @keyframes spin-smooth {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-sync {
+            animation: spin-smooth 0.8s linear infinite;
+        }
+        .dropdown-panel {
+            transform-origin: top left;
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+        }
+        .dropdown-closed {
+            opacity: 0;
+            transform: translateY(-6px) scale(0.98);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .dropdown-open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .modal-enter {
+            animation: modalFadeIn 0.18s ease-out forwards;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.96) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* ==========================================
+           DARK THEME OVERRIDES (html.dark)
+           ========================================== */
+        html.dark body {
+            background-color: #0B1120;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.10) 0px, transparent 48%),
+                radial-gradient(at 50% 100%, rgba(147, 51, 234, 0.09) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #F1F5F9;
+        }
+        html.dark .card-surface,
+        html.dark section > div > .bg-white,
+        html.dark #monthDropdownMenu,
+        html.dark #detailModal > div {
+            background-color: rgba(17, 24, 39, 0.88) !important;
+            border-color: rgba(51, 65, 85, 0.65) !important;
+            box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6) !important;
+            color: #F1F5F9;
+        }
+        html.dark .kpi-card:hover {
+            border-color: rgba(99, 102, 241, 0.5) !important;
+            box-shadow: 0 16px 32px -10px rgba(0, 0, 0, 0.75) !important;
+        }
+        html.dark .sticky.bg-white\/95 {
+            background-color: rgba(15, 23, 42, 0.88) !important;
+            border-color: rgba(51, 65, 85, 0.7) !important;
+            box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65) !important;
+        }
+        html.dark .card-surface,
+        html.dark section > div > .bg-white,
+        html.dark #monthDropdownMenu,
+        html.dark #detailModal > div {
+            background-color: #111827 !important;
+            border-color: #1F2937 !important;
+            color: #F1F5F9;
+        }
+        html.dark .sticky.bg-white\/95 {
+            background-color: rgba(17, 24, 39, 0.95) !important;
+            border-color: #1F2937 !important;
+        }
+        html.dark #monthDropdownTrigger {
+            background-color: #1E293B !important;
+            border-color: #334155 !important;
+            color: #F8FAFC !important;
+        }
+        html.dark #monthDropdownTrigger #selectedMonthLabel,
+        html.dark .text-slate-900,
+        html.dark .text-slate-800 {
+            color: #F1F5F9 !important;
+        }
+        html.dark .text-slate-700,
+        html.dark .text-slate-600 {
+            color: #CBD5E1 !important;
+        }
+        html.dark .text-slate-500,
+        html.dark .text-slate-400 {
+            color: #94A3B8 !important;
+        }
+        html.dark .bg-slate-50,
+        html.dark .bg-slate-50\/70,
+        html.dark .bg-slate-100 {
+            background-color: #1E293B !important;
+            border-color: #334155 !important;
+        }
+        html.dark .border-slate-200,
+        html.dark .border-slate-100,
+        html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #1F2937 !important;
+        }
+        html.dark #searchInput,
+        html.dark #siteFilterSelect,
+        html.dark #pageSizeSelect,
+        html.dark #prevPageBtn,
+        html.dark #nextPageBtn {
+            background-color: #1E293B !important;
+            border-color: #334155 !important;
+            color: #F1F5F9 !important;
+        }
+        html.dark #dataTableBody tr:hover {
+            background-color: rgba(99, 102, 241, 0.12) !important;
+        }
+        html.dark th.bg-indigo-50\/70,
+        html.dark td.bg-indigo-50\/30 {
+            background-color: rgba(79, 70, 229, 0.14) !important;
+            border-color: rgba(99, 102, 241, 0.28) !important;
+            color: #C7D2FE !important;
+        }
+        html.dark th.bg-amber-50\/40 {
+            background-color: rgba(245, 158, 11, 0.08) !important;
+            border-color: rgba(245, 158, 11, 0.18) !important;
+        }
+        html.dark footer {
+            background-color: #0F172A !important;
+            border-color: #1E293B !important;
+        }
+        html.dark ::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        html.dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Top Header Bar with Transparent MSG Watermark Background -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+        <!-- Live Date/Time & Read-Only Badge Above Header Box -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/90 text-slate-700 border border-slate-200 shadow-sm">
+                <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span id="liveDateTimeText" class="font-mono tracking-tight">Loading time...</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-900 text-slate-100 border border-slate-800 shadow-sm">
+                <i data-lucide="lock" class="w-3 h-3 text-amber-400"></i>
+                Read-Only Monitoring &bull; Data Source: Google Sheets
+            </span>
+        </div>
+
+        <header class="header-glass relative overflow-hidden text-white border border-slate-700/70 rounded-2xl">
+            <!-- Animated Ambient Aurora Glows -->
+            <div class="pointer-events-none absolute -left-10 -top-10 w-56 h-56 rounded-full bg-indigo-500/25 blur-3xl animate-aurora" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute right-10 -bottom-12 w-64 h-64 rounded-full bg-emerald-400/20 blur-3xl animate-aurora-alt" aria-hidden="true"></div>
+
+            <!-- Bright Animated MSG Logo Watermark Layer (Left-aligned) -->
+            <div class="pointer-events-none absolute inset-y-0 left-3 sm:left-6 flex items-center opacity-95" aria-hidden="true">
+                <svg viewBox="0 0 130 76" class="h-[92%] max-h-28 sm:max-h-32 w-auto animate-msg-float drop-shadow-[0_0_18px_rgba(255,255,255,0.22)]" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="translate(60, 4)" opacity="1">
+                        <path d="M12 36 C2 20, 6 4, 24 2 C38 1, 42 12, 30 28 C24 34, 18 37, 12 36 Z" fill="#F97316"/>
+                        <path d="M12 36 C0 32, -2 20, 6 16 C14 13, 22 22, 18 34 Z" fill="#8B5CF6" opacity="0.95"/>
+                        <path d="M12 36 C8 28, 8 20, 14 18 C20 20, 22 28, 16 35 Z" fill="#EF4444" opacity="0.88"/>
+                        <path d="M18 38 C28 24, 48 14, 58 22 C65 29, 54 46, 34 46 C26 46, 20 43, 18 38 Z" fill="#FACC15"/>
+                        <path d="M18 38 C26 38, 36 44, 38 54 C39 62, 28 66, 20 58 C14 52, 14 44, 18 38 Z" fill="#06B6D4"/>
+                        <path d="M19 39 C26 36, 35 39, 37 46 C30 50, 22 48, 19 39 Z" fill="#16A34A" opacity="0.92"/>
+                        <circle cx="17" cy="37" r="4" fill="#FFFFFF" opacity="0.95"/>
+                    </g>
+                    <text x="4" y="61" font-family="Inter, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-2.5" fill="#FFFFFF">msg</text>
+                </svg>
+            </div>
+
+            <!-- Subtle Left-to-Right Soft White Glow Gradient Overlay -->
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-slate-900/20 to-white/10" aria-hidden="true"></div>
+
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <!-- Title & Company Name (Positioned in the middle-left beside the MSG logo) -->
+                    <div class="pl-0 lg:pl-44">
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                            Certificate Completion Tracker <span class="text-emerald-400">2026</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm font-medium text-slate-300 mt-0.5">PT. Mitra Sistematika Global</p>
+                    </div>
+
+                    <!-- Right Header Controls -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Live Status Indicator -->
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-xs">
+                            <span class="relative flex h-2.5 w-2.5">
+                                <span id="liveDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                <span id="liveDotCore" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                            </span>
+                            <span id="syncStatusBadge" class="font-medium text-slate-200">Initializing...</span>
+                        </div>
+
+                        <!-- Auto-Sync Selector -->
+                        <select id="autoRefreshSelect" onchange="changeAutoRefreshInterval()" title="Auto-Sync Interval" class="px-2.5 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            <option value="60" selected>Auto: 60s</option>
+                            <option value="30">Auto: 30s</option>
+                            <option value="0">Auto: Off</option>
+                        </select>
+
+                        <!-- Sync Now Button -->
+                        <button id="syncBtn" onclick="syncDataFromSheets()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:from-indigo-700 active:to-violet-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-900/40 transition-all cursor-pointer">
+                            <i id="syncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>Sync Now</span>
+                        </button>
+
+                        <!-- Theme Toggle Button (Dark / Light) -->
+                        <button id="themeToggleBtn" type="button" onclick="toggleTheme()" title="Switch Dark / Light Theme" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-100 border border-slate-700 text-xs sm:text-sm font-medium shadow-sm transition-all cursor-pointer">
+                            <i id="themeIcon" data-lucide="moon" class="w-4 h-4 text-amber-300"></i>
+                            <span id="themeLabel">Dark Theme</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Fallback Snapshot Banner -->
+        <div id="fallbackBanner" class="hidden rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-amber-900">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm font-semibold">Snapshot Mode Active</p>
+                        <p class="text-xs text-amber-800 mt-0.5">
+                            Google Sheets data cannot be accessed directly (private/CORS). Displaying snapshot data.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleSyncGuide()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition cursor-pointer shrink-0">
+                    How to Enable Live Sync
+                </button>
+            </div>
+            <div id="syncGuideBox" class="hidden mt-3 pt-3 border-t border-amber-200/80 text-xs text-amber-900 space-y-1">
+                <p>1. Open your Google Spreadsheet &rarr; click the <strong>Share</strong> button.</p>
+                <p>2. Change general access to <strong>Anyone with the link</strong> &rarr; <strong>Viewer</strong>.</p>
+                <p>3. Return to this dashboard and click <strong>Sync Now</strong>.</p>
+            </div>
+        </div>
+
+        <!-- Active Period Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs">
+            <div class="flex items-center gap-2 font-semibold text-slate-800">
+                <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-600"></i>
+                <span id="activePeriodBanner">Showing Data: All Months 2026</span>
+                <span id="stripMonthLabel" class="hidden">All Months 2026</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-slate-500">
+                <span>Showing <strong id="stripFilteredCount" class="text-slate-900">0</strong> rows</span>
+                <span id="lastUpdatedText">Last synced: -</span>
+                <span>Auto-sync: <strong id="countdownTimer">60s</strong></span>
+            </div>
+        </div>
+
+        <!-- Sticky Filter & Control Bar -->
+        <div class="sticky top-2 z-30 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl p-3.5 shadow-md shadow-slate-200/50">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <!-- Left: Month Dropdown + Stepper + Site + Search -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Month Stepper & Custom Dropdown -->
+                    <div class="relative flex items-center gap-1">
+                        <button type="button" onclick="stepMonth(-1)" title="Previous Month" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button id="monthDropdownTrigger" type="button" onclick="toggleMonthDropdown()" aria-expanded="false" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 cursor-pointer min-w-[190px] justify-between">
+                            <span class="inline-flex items-center gap-2">
+                                <i data-lucide="calendar" class="w-4 h-4 text-indigo-600"></i>
+                                <span id="selectedMonthLabel">All Months</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span id="selectedMonthPctBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200">0%</span>
+                                <i id="monthDropdownChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-150"></i>
+                            </span>
+                        </button>
+                        <button id="nextMonthBtn" type="button" onclick="stepMonth(1)" title="Next Month" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+
+                        <!-- Dropdown Panel -->
+                        <div id="monthDropdownMenu" class="dropdown-panel dropdown-closed absolute left-0 top-full mt-2 w-72 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-40"></div>
+                    </div>
+
+                    <button id="resetMonthChip" type="button" onclick="selectMonth('ALL')" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        Reset Month
+                    </button>
+
+                    <!-- Site Filter -->
+                    <select id="siteFilterSelect" onchange="handleSiteFilterChange()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        <option value="ALL">Site: All</option>
+                        <option value="ON SITE">ON SITE</option>
+                        <option value="IN SITE">IN SITE</option>
+                    </select>
+
+                    <!-- Search Box -->
+                    <div class="relative flex-1 min-w-[200px] sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="searchInput" type="text" oninput="handleSearchChange()" placeholder="Search WO#, Company, Product, Engineer..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Right: Status Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                    <button id="pill-ALL" type="button" onclick="setStatusFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-sm">
+                        All <span id="pillCount-ALL" class="ml-1 text-[11px] font-bold text-slate-500">0</span>
+                    </button>
+                    <button id="pill-Completed" type="button" onclick="setStatusFilter('Completed')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                        Completed <span id="pillCount-Completed" class="ml-1 text-[11px] font-bold text-emerald-600">0</span>
+                    </button>
+                    <button id="pill-Pending" type="button" onclick="setStatusFilter('Pending')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                        Pending <span id="pillCount-Pending" class="ml-1 text-[11px] font-bold text-rose-600">0</span>
+                    </button>
+                    <button id="pill-Cancel" type="button" onclick="setStatusFilter('Cancel')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                        Cancel <span id="pillCount-Cancel" class="ml-1 text-[11px] font-bold text-slate-500">0</span>
+                    </button>
+                    <button id="pill-SubCon" type="button" onclick="setStatusFilter('SubCon')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                        SubCon <span id="pillCount-SubCon" class="ml-1 text-[11px] font-bold text-purple-600">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Horizontal KPI Cards Row -->
+        <section class="overflow-x-auto pb-1">
+            <div class="grid grid-cols-6 gap-4 min-w-[1020px]">
+                <!-- Total Certificates -->
+                <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden">
+                    <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-slate-400/10 blur-xl"></div>
+                    <div class="flex items-start justify-between relative">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-slate-500">Total Certificates</span>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shadow-inner">
+                            <i data-lucide="files" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-1.5 relative">
+                        <span id="kpiTotal" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+                        <span class="text-xs font-medium text-slate-400">certs</span>
+                    </div>
+                </div>
+
+                <!-- Completed -->
+                <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden border-t-4 border-t-emerald-500">
+                    <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-emerald-400/15 blur-xl"></div>
+                    <div class="flex items-start justify-between relative">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-emerald-700">Completed</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between relative">
+                        <span id="kpiCompleted" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+                        <span id="kpiCompletedPct" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">0%</span>
+                    </div>
+                </div>
+
+                <!-- Pending -->
+                <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden border-t-4 border-t-rose-500">
+                    <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-rose-400/15 blur-xl"></div>
+                    <div class="flex items-start justify-between relative">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-rose-700">Pending</span>
+                        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
+                            <i data-lucide="clock" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between relative">
+                        <span id="kpiPending" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+                        <span id="kpiPendingPct" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/70">0%</span>
+                    </div>
+                </div>
+
+                <!-- Cancel -->
+                <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden border-t-4 border-t-slate-500">
+                    <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-slate-400/15 blur-xl"></div>
+                    <div class="flex items-start justify-between relative">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600">Cancel</span>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200/80">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between relative">
+                        <span id="kpiCancel" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+                        <span id="kpiCancelPct" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">0%</span>
+                    </div>
+                </div>
+
+                <!-- SubCon -->
+                <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden border-t-4 border-t-purple-500">
+                    <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-purple-400/15 blur-xl"></div>
+                    <div class="flex items-start justify-between relative">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-purple-700">SubCon</span>
+                        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between relative">
+                        <span id="kpiSubCon" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+                        <span id="kpiSubConPct" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/70">0%</span>
+                    </div>
+                </div>
+
+                <!-- Completion Rate -->
+                <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden border-t-4 border-t-indigo-500">
+                    <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-indigo-400/15 blur-xl"></div>
+                    <div class="flex items-start justify-between relative">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-indigo-700">Completion Rate</span>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 relative">
+                        <span id="kpiRate" class="text-3xl font-extrabold text-slate-900 tabular-nums">0%</span>
+                    </div>
+                    <div class="mt-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden flex relative">
+                        <div id="segCompleted" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        <div id="segPending" class="bg-gradient-to-r from-rose-500 to-pink-400 h-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-1.5 flex items-center justify-between text-[10px] font-semibold text-slate-500 relative">
+                        <span id="rateDoneLabel" class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Done (0%)</span>
+                        <span id="ratePendLabel" class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>Pend (0%)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Monthly Stacked Bar Chart -->
+            <div class="card-surface rounded-2xl p-5 lg:col-span-2">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Monthly Certificate Summary</h2>
+                        <p class="text-xs text-slate-500">Click a month bar to filter the dashboard</p>
+                    </div>
+                    <span id="chartMonthPill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">All Months</span>
+                </div>
+                <div class="h-64">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Doughnut Chart -->
+            <div class="card-surface rounded-2xl p-5">
+                <div class="mb-4">
+                    <h2 class="text-sm font-bold text-slate-900">Completion Breakdown</h2>
+                    <p id="doughnutSubtitle" class="text-xs text-slate-500">Completed vs Pending — All Months</p>
+                </div>
+                <div class="relative h-64">
+                    <canvas id="statusChart"></canvas>
+                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-8">
+                        <span id="doughnutCenterPct" class="text-2xl font-extrabold text-slate-900">0%</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Rate</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Companies Bar Chart -->
+            <div class="card-surface rounded-2xl p-5 lg:col-span-3">
+                <div class="mb-4">
+                    <h2 class="text-sm font-bold text-slate-900">Top 8 Companies</h2>
+                    <p id="companySubtitle" class="text-xs text-slate-500">Work Order volume per company — All Months</p>
+                </div>
+                <div class="h-64">
+                    <canvas id="companyChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Table Section -->
+        <section class="card-surface rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-sm font-bold text-slate-900">Work Order &amp; Certificate List</h2>
+                    <span id="tableMonthBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">All Months</span>
+                </div>
+                <button type="button" onclick="resetAllFilters()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                    Reset All Filters
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th onclick="sortByColumn('monthIdx')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Month <span id="sort-monthIdx" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('receiptDate')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Receipt Date <span id="sort-receiptDate" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('company')" class="px-4 py-3 cursor-pointer hover:text-slate-900">Company <span id="sort-company" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('wo')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">WO# <span id="sort-wo" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('product')" class="px-4 py-3 cursor-pointer hover:text-slate-900">Product Name <span id="sort-product" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('colL')" class="px-4 py-3 cursor-pointer bg-indigo-50/70 text-indigo-800 whitespace-nowrap">Calibration (L) <span id="sort-colL" class="text-indigo-400">↕</span></th>
+                            <th class="px-4 py-3 whitespace-nowrap">Engineer</th>
+                            <th onclick="sortByColumn('status')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Status <span id="sort-status" class="text-slate-300">↕</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody" class="divide-y divide-slate-100 text-xs">
+                        <tr>
+                            <td colspan="8" class="px-4 py-10 text-center text-slate-400">Loading data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+                <div class="flex items-center gap-2">
+                    <span>Show</span>
+                    <select id="pageSizeSelect" onchange="changePageSize()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold cursor-pointer">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span id="paginationInfo">0 - 0 of 0</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="prevPageBtn" type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40 cursor-pointer">Prev</button>
+                    <span id="pageIndicator" class="font-semibold px-2">1 / 1</span>
+                    <button id="nextPageBtn" type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40 cursor-pointer">Next</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>PT. Mitra Sistematika Global &bull; Certificate Completion Tracker 2026 &bull; Strictly Read-Only Monitoring</span>
+            <span>Data Source: Google Sheets</span>
+        </div>
+    </footer>
+
+    <!-- Read-Only Detail Modal -->
+    <div id="detailModal" onclick="if (event.target === this) closeModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-enter bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="modalWo" class="font-mono text-sm font-bold text-indigo-600">-</span>
+                        <span id="modalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold">-</span>
+                    </div>
+                    <h3 id="modalProduct" class="text-base font-bold text-slate-900 mt-1">-</h3>
+                </div>
+                <button type="button" onclick="closeModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 text-xs">
+                <!-- Timeline Steps -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Receipt</div>
+                        <div id="tlReceipt" class="font-semibold text-slate-800 mt-0.5">-</div>
+                    </div>
+                    <div id="tlCalBox" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Calibration</div>
+                        <div id="tlCal" class="font-semibold text-slate-800 mt-0.5">-</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Due Date</div>
+                        <div id="tlDue" class="font-semibold text-slate-800 mt-0.5">-</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Softcopy</div>
+                        <div id="tlSoft" class="font-semibold text-slate-800 mt-0.5">-</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Hardcopy</div>
+                        <div id="tlHard" class="font-semibold text-slate-800 mt-0.5">-</div>
+                    </div>
+                </div>
+
+                <!-- Detailed Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-4 rounded-xl border border-slate-200">
+                    <div><span class="text-slate-400 font-semibold">Company:</span> <span id="modalCompany" class="font-semibold text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">Site Status:</span> <span id="modalSite" class="font-semibold text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">P/N:</span> <span id="modalPn" class="font-mono text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">S/N:</span> <span id="modalSn" class="font-mono text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">PO#:</span> <span id="modalPo" class="font-mono text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">SO#:</span> <span id="modalSo" class="font-mono text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">Invoice#:</span> <span id="modalInvoice" class="font-mono text-slate-800">-</span></div>
+                    <div><span class="text-slate-400 font-semibold">Range:</span> <span id="modalRange" class="text-slate-800">-</span></div>
+                    <div class="sm:col-span-2"><span class="text-slate-400 font-semibold">Engineer:</span> <span id="modalEngineer" class="font-semibold text-slate-800">-</span></div>
+                    <div class="sm:col-span-2"><span class="text-slate-400 font-semibold">Remark:</span> <span id="modalRemark" class="text-slate-800">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONSTANTS & APPLICATION STATE
+        // ==========================================
+        const SPREADSHEET_ID = '1laVh1FqbpJeLnlI1SCBxBS4TxvbowYcgubHjCMww4To';
+        const CSV_ENDPOINTS = [
+            `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=0`,
+            `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=0`
+        ];
+
+        const MONTHS_EN = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const MONTH_ALIASES = {
+            'JAN': 0, 'JANUARI': 0, 'JANUARY': 0,
+            'FEB': 1, 'FEBRUARI': 1, 'FEBRUARY': 1,
+            'MAR': 2, 'MARET': 2, 'MARCH': 2,
+            'APR': 3, 'APRIL': 3,
+            'MAY': 4, 'MEI': 4,
+            'JUN': 5, 'JUNI': 5, 'JUNE': 5,
+            'JUL': 6, 'JULI': 6, 'JULY': 6,
+            'AUG': 7, 'AGUSTUS': 7, 'AUGUST': 7,
+            'SEP': 8, 'SEPT': 8, 'SEPTEMBER': 8,
+            'OCT': 9, 'OKTOBER': 9, 'OCTOBER': 9,
+            'NOV': 10, 'NOVEMBER': 10,
+            'DEC': 11, 'DESEMBER': 11, 'DECEMBER': 11
+        };
+
+        let selectedStatus = 'ALL';
+        let selectedMonth = 'ALL';
+        let selectedSite = 'ALL';
+        let allRecords = [];
+        let filteredRecords = [];
+        let excludedEmptyRowsCount = 0;
+        let sortCol = 'monthIdx';
+        let sortAsc = true;
+        let currentPage = 1;
+        let pageSize = 10;
+        let isDropdownOpen = false;
+        let autoRefreshSeconds = 60;
+        let countdown = 60;
+        let timerInterval = null;
+        let monthlyChartInstance = null;
+        let statusChartInstance = null;
+        let companyChartInstance = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ==========================================
+        // CORE RULE: 4-STATUS ENGINE (Cancel / SubCon / Completed / Pending)
+        // - Cancel: jika ada tanda CANCEL/BATAL/flag isRedText
+        // - SubCon: jika Kolom P (Engineer) mengandung nama: Trial, Goodwill, Beslab, Megah, Kemenkes
+        // - Completed: jika Kolom L terisi (bukan kosong / "-")
+        // - Pending: jika Kolom L kosong / "-"
+        // SubCon tidak termasuk dalam Completed, Pending, maupun Cancel.
+        // ==========================================
+        const SUBCON_ENGINEER_KEYWORDS = [
+            'TRIAL',
+            'GOODWILL',
+            'BESLAB',
+            'MEGAH',
+            'KEMENKES'
+        ];
+
+        function isSubConEngineer(rawEngineer) {
+            const cleaned = String(rawEngineer ?? '').trim().toUpperCase();
+            if (!cleaned || ['-', '–', '—', 'N/A', 'NA'].includes(cleaned)) {
+                return false;
+            }
+            return SUBCON_ENGINEER_KEYWORDS.some(keyword => cleaned.includes(keyword));
+        }
+
+        function isCancelledRow(rowLike) {
+            if (!rowLike) return false;
+            if (rowLike.isRedText === true) return true;
+            const checkFields = [
+                rowLike.colL,
+                rowLike.siteStatus,
+                rowLike.remark,
+                rowLike.product,
+                rowLike.company,
+                rowLike.wo,
+                rowLike.softcopy,
+                rowLike.hardcopy
+            ];
+            return checkFields.some(val => /\b(CANCEL|CANCELLED|CANCELED|BATAL)\b/i.test(String(val ?? '')));
+        }
+
+        function getStatusFromColumnL(rawColL, rowLike) {
+            if (isCancelledRow(rowLike || { colL: rawColL })) return 'Cancel';
+            if (isSubConEngineer(rowLike?.engineer)) return 'SubCon';
+            const cleaned = String(rawColL ?? '').trim().toUpperCase();
+            const isCompleted = cleaned !== '' && !['-', '–', '—', 'N/A', 'NA'].includes(cleaned);
+            return isCompleted ? 'Completed' : 'Pending';
+        }
+
+        function isColLFilled(rawColL) {
+            const cleaned = String(rawColL ?? '').trim().toUpperCase();
+            return cleaned !== '' && !['-', '–', '—', 'N/A', 'NA'].includes(cleaned) && !/\b(CANCEL|CANCELLED|CANCELED|BATAL)\b/i.test(cleaned);
+        }
+
+        function detectMonthIdx(text) {
+            if (!text) return null;
+            const clean = String(text).trim().toUpperCase();
+            if (MONTH_ALIASES[clean] !== undefined) return MONTH_ALIASES[clean];
+            for (const [key, idx] of Object.entries(MONTH_ALIASES)) {
+                if (new RegExp(`\\b${key}\\b`, 'i').test(clean)) return idx;
+            }
+            const dmy = clean.match(/\b\d{1,2}[\/\-](\d{1,2})[\/\-]\d{2,4}\b/);
+            if (dmy) {
+                const m = parseInt(dmy[1], 10) - 1;
+                if (m >= 0 && m <= 11) return m;
+            }
+            const ymd = clean.match(/\b\d{4}[\/\-](\d{1,2})[\/\-]\d{1,2}\b/);
+            if (ymd) {
+                const m = parseInt(ymd[1], 10) - 1;
+                if (m >= 0 && m <= 11) return m;
+            }
+            return null;
+        }
+
+        function enrichRecord(r, index) {
+            let monthIdx = typeof r.monthIdx === 'number' ? r.monthIdx : null;
+            if (monthIdx === null) monthIdx = detectMonthIdx(r.receiptDate);
+            if (monthIdx === null) monthIdx = 0;
+
+            const rawA = String(r.rawA ?? r.receiptDate ?? '').trim();
+            const rawC = String(r.rawC ?? r.wo ?? '').trim();
+            const rawD = String(r.rawD ?? r.product ?? '').trim();
+            const rawColL = String(r.colL ?? '').trim();
+            const status = getStatusFromColumnL(rawColL, r);
+
+            return {
+                id: index,
+                rawA,
+                rawC,
+                rawD,
+                receiptDate: rawA || '-',
+                company: String(r.company ?? '').trim() || '-',
+                wo: rawC || '-',
+                product: rawD || '-',
+                pn: String(r.pn ?? '').trim() || '-',
+                sn: String(r.sn ?? '').trim() || '-',
+                po: String(r.po ?? '').trim() || '-',
+                invoice: String(r.invoice ?? '').trim() || '-',
+                range: String(r.range ?? '').trim() || '-',
+                price: String(r.price ?? '').trim() || '-',
+                so: String(r.so ?? '').trim() || '-',
+                colL: rawColL,
+                dueDate: String(r.dueDate ?? '').trim() || '-',
+                softcopy: String(r.softcopy ?? '').trim() || '-',
+                hardcopy: String(r.hardcopy ?? '').trim() || '-',
+                engineer: String(r.engineer ?? '').trim() || '-',
+                siteStatus: String(r.siteStatus ?? '').trim() || '-',
+                remark: String(r.remark ?? '').trim() || '-',
+                monthIdx,
+                monthName: MONTHS_EN[monthIdx] || 'January',
+                monthShort: MONTHS_SHORT[monthIdx] || 'Jan',
+                status
+            };
+        }
+
+        // ==========================================
+        // EMBEDDED FALLBACK RAW MATRIX (Matches Sheet1 Layout)
+        // Includes blank spacer rows & A/C/D-empty rows to prove exclusion rule
+        // ==========================================
+        const FALLBACK_RAW_MATRIX = [
+            ['DATA WORK ORDER TES 2026', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['Receipt Date', 'Company', 'WO#', 'Product Name', 'P/N', 'S/N', 'PO', 'Invoice#', 'Range', 'Price (IDR)', 'SO#', 'Calibration', 'Due Date', 'Softcopy Released', 'Hardcopy Submitted', 'Engineer', 'Status', 'Remark'],
+            ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['JANUARY', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['02-Jan-26', 'EPSON BATAM (EVELYN)', 'BE26-0001-001', 'LCR METER', 'AGILENT / 4263 B', 'MY40110508', '6125009344', '10850', '', '1,450,000', '7231', '08-Jan-26', '07-Jan-27', '12-Jan-26', '12-Feb-26', 'AFKAR', 'ON SITE', ''],
+            ['02-Jan-26', 'EPSON BATAM (EVELYN)', 'BE26-0001-002', 'INSTRUMENT AMPLIFIER', 'KYOWA / WGA-710C', 'KE3130013', '6125009344', '10850', '', '5,400,000', '7231', '09-Jan-26', '08-Jan-27', '16-Jan-26', '12-Feb-26', 'TRIAL CIPTA JAYA -> TCJE-26-0010-002', 'IN SITE', 'PRODUCT NAME AWAL: LOAD CELL SYSTEM / TRANDUCER INDICATOR, P/N AWAL: KYOWA / WEA - 710 C'],
+            ['02-Jan-26', 'EPSON BATAM (EVELYN)', 'BE26-0001-003', 'THERMO PROFILE', 'TR-V501', 'E6E310031', '6125009344', '10850', '', '1,500,000', '7231', '08-Jan-26', '07-Jan-27', '12-Jan-26', '12-Feb-26', 'AFKAR', 'ON SITE', 'P/N AWAL: KEYENCE / 4263 B'],
+            ['05-Jan-26', 'SAT NUSAPERSADA TBK (SHERLYN)', 'BE26-0002-001', 'IMPEDANCE ANALYZER', 'HIOKI / IM 7587', '200837555', '2000067860', '10759', '', '3,500,000', '7197', '05-Jan-26', '04-Jan-27', '05-Jan-26', '08-Jan-26', 'JEP / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SAT NUSAPERSADA TBK (SHERLYN)', '-', 'ON SITE CHARGE', '', '', '2000067860', '10759', '', '300,000', '7197', '-', '-', '-', '-', 'JEP', 'ON SITE', ''],
+            ['05-Jan-26', 'CEI PTE LTD (NURUL)', 'BE26-0003-001', 'HANDHELD LCR METER', 'KEYSIGHT TECHNOLOGIES / U1733 C', 'MY59330021', '593750', '10760', '', '400,000', '7198', '05-Jan-26', '04-Jan-27', '06-Jan-26', '09-Jan-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BE26-0004-001', 'TRUE RMS MULTIMETER', 'FLUKE / 117', '7030077WS', '36673', '10768', '', '400,000', '7189', '05-Jan-26', '04-Jan-27', '08-Jan-26', '19-Feb-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BE26-0004-002', 'TRUE RMS MULTIMETER', 'FLUKE / 117', '68213493WS', '36673', '10768', '', '400,000', '7189', '05-Jan-26', '04-Jan-27', '08-Jan-26', '19-Feb-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BM26-0004-003', 'PIN GAUGE SET', 'NIIGATA SEIKI / SK (SPA - 1A)', '3', '36673', '10768', 'DIA : 1.00 MM TO 1.50 MM (51 PCS)', '510,000', '7189', '05-Jan-26', '04-Jan-27', '08-Jan-26', '19-Feb-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BM26-0004-004', 'PIN GAUGE SET', 'NIIGATA SEIKI / SK (SPA - 2A)', '11', '36673', '10768', 'DIA : 2.00 MM TO 2.50 MM (51 PCS)', '510,000', '7189', '05-Jan-26', '04-Jan-27', '08-Jan-26', '19-Feb-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BM26-0004-005', 'PIN GAUGE SET', 'NIIGATA SEIKI / SK (SPA - 2B)', '6-2B', '36673', '10768', 'DIA : 2.50 MM TO 3.00 MM (51 PCS)', '510,000', '7189', '05-Jan-26', '04-Jan-27', '08-Jan-26', '19-Feb-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['05-Jan-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BM26-0004-015', 'DIGIMATIC CALIPER', 'MITUTOYO / 500 - 321 / CD - 6\'\'', '7253997', '36673', '10768', '', '270,000', '7189', '05-Jan-26', '04-Jan-27', '08-Jan-26', '19-Feb-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['03-Dec-25', 'SCHNEIDER ELECTRIC MANUFACTURING BATAM (PUTRI)', 'BE26-0005-001', 'IMPULSE WINDING TESTER', 'ECG - KOKUSAI / DWX - 05', '2000339', '7301992101', '10763', '', '2,750,000', '7194', '04-Dec-25', '03-Dec-26', '06-Jan-26', '06-Jan-26', 'TRIAL CIPTA JAYA -> TCJE-26-002-001', 'IN SITE', ''],
+            ['06-Jan-26', 'FLEXTRONICS TECHNOLOGY INDONESIA (MUAMMAR)', 'BE26-0006-001', 'PROGRAMMABLE AC SOURCE', 'CHROMA / 61604', '616040002992', 'J16A11950', '10761', '', '2,500,000', '7196', '06-Jan-26', '05-Jan-27', '06-Jan-26', '08-Jan-26', 'STEP / AF', 'ON SITE', ''],
+            ['06-Jan-26', 'PCI PRIVATE LIMITED (YOS)', 'BM26-0007-001', 'TENSION GAUGE', 'TETKOMAT / 7-50N/CM', '615044', '4560046685', '10834', '', '2,000,000', '7232', '07-Jan-26', '07-Jan-27', '08-Jan-26', '08-Jan-26', 'TRIAL CIPTA JAYA -> TCJM-26-0002-003', 'IN SITE', 'PRODUCT NAME AWAL: TENSION METER, S/N AWAL: 9018970'],
+            ['06-Jan-26', 'PCI PRIVATE LIMITED (YOS)', 'BE26-0007-004', 'DIGITAL MULTIMETER', 'HP / 34401 A', 'MY45035028', '4560046685', '10834', '', '650,000', '7232', '06-Jan-26', '06-Jan-27', '16-Jan-26', '16-Jan-26', 'DANAR / VIKO / AF', 'ON SITE', 'SN AWAL: 3146A15849'],
+            ['06-Jan-26', 'PCI PRIVATE LIMITED (YOS)', 'BE26-0007-008', 'AC POWER SOURCE', 'APT / 5010', '4020077', '4560046685', '10834', '', '1,000,000', '7232', '06-Jan-26', '06-Jan-27', '16-Jan-26', '16-Jan-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            ['06-Jan-26', 'PCI PRIVATE LIMITED (YOS)', 'BE26-0007-009', 'PROGRAMMABLE AC POWER SOURCE', 'ITECH / IT 7321', '800476162796810029', '4560046685', '10834', '', '650,000', '7232', '06-Jan-26', '06-Jan-27', '16-Jan-26', '16-Jan-26', 'DANAR / VIKO / AF', 'ON SITE', ''],
+            // Intentionally excluded row: only Remark filled (A, C, D empty)
+            ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'Catatan internal tanpa data A/C/D (harus dilewati)'],
+            ['FEBRUARY', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['04-Feb-26', 'EPSON BATAM (EVELYN)', 'BE26-0021-001', 'OSCILLOSCOPE', 'TEKTRONIX / TBS1052B', 'C014829', 'EB-26044', 'INV-26041', '50MHz 2CH', '1,400,000', 'SO-26041', '08-Feb-26', '08-Feb-27', '11-Feb-26', '18-Feb-26', 'AFKAR', 'ON SITE', 'OK'],
+            ['12-Feb-26', 'SAT NUSAPERSADA TBK (SHERLYN)', 'BM26-0022-003', 'DIGITAL MICROMETER', 'MITUTOYO / 293-240', '9104421', 'SN-26052', 'INV-26045', '0 - 25 mm', '450,000', 'SO-26045', '', '-', '-', '-', 'DANAR / VIKO', 'IN SITE', 'Menunggu kalibrasi'],
+            ['MARCH', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['05-Mar-26', 'FLEXTRONICS TECHNOLOGY INDONESIA (MUAMMAR)', 'BE26-0031-001', 'HIPOT TESTER', 'EXTECH / 7440', 'EXT-88201', 'FLX-26080', 'INV-26080', 'AC/DC 5kV', '1,750,000', 'SO-26080', '09-Mar-26', '09-Mar-27', '11-Mar-26', '19-Mar-26', 'STEP / AF', 'ON SITE', 'OK'],
+            ['10-Mar-26', 'PCI PRIVATE LIMITED (YOS)', 'BE26-0032-004', 'DC ELECTRONIC LOAD', 'CHROMA / 63103A', '63103A00192', 'PCI-26090', 'INV-26090', '300W / 60A', '1,600,000', 'SO-26090', '', '-', '-', '-', 'TRIAL CIPTA JAYA', 'IN SITE', 'In lab queue'],
+            ['APRIL', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['06-Apr-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BE26-0041-002', 'CLAMP METER', 'FLUKE / 376 FC', 'FLK-99301', 'STB-26101', 'INV-26101', '0 - 1000A', '650,000', 'SO-26101', '08-Apr-26', '08-Apr-27', '10-Apr-26', '16-Apr-26', 'AFKAR', 'ON SITE', 'Done'],
+            ['MAY', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['07-May-26', 'SCHNEIDER ELECTRIC MANUFACTURING BATAM (PUTRI)', 'BE26-0051-001', 'INSULATION TESTER', 'HIOKI / IR4056', 'HK-55210', 'SE-26120', 'INV-26120', '50V - 1000V', '900,000', 'SO-26120', '11-May-26', '11-May-27', '14-May-26', '-', 'DANAR / VIKO', 'ON SITE', 'OK'],
+            // Intentionally excluded row: subtotal-only (only Col J filled; A, C, D empty)
+            ['', '', '', '', '', '', '', '', '', '31,200,000', '', '', '', '', '', '', '', ''],
+            ['JUNE', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['05-Jun-26', 'CEI PTE LTD (NURUL)', 'BM26-0061-001', 'TORQUE WRENCH', 'TOHNICHI / QL100N4', 'TH-4429', 'CEI-26150', 'INV-26150', '20 - 100 Nm', '800,000', 'SO-26150', '09-Jun-26', '09-Jun-27', '12-Jun-26', '19-Jun-26', 'TRIAL CIPTA JAYA', 'IN SITE', 'Done'],
+            ['JULY', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['08-Jul-26', 'EPSON BATAM (EVELYN)', 'BE26-0071-001', 'THERMOMETER DATA LOGGER', 'HIOKI / LR8431', 'LR-77312', 'EB-26188', 'INV-26188', '10CH Temp', '1,350,000', 'SO-26188', '10-Jul-26', '10-Jul-27', '14-Jul-26', '22-Jul-26', 'AFKAR', 'ON SITE', 'Done'],
+            ['AUGUST', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['06-Aug-26', 'SAT NUSAPERSADA TBK (SHERLYN)', 'BE26-0081-005', 'POWER ANALYZER', 'YOKOGAWA / WT310E', 'YK-10982', 'SN-26210', 'INV-26210', 'Single Phase', '2,100,000', 'SO-26210', '', '-', '-', '-', 'STEP / AF', 'ON SITE', 'Jadwal ulang'],
+            ['SEPTEMBER', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['04-Sep-26', 'FLEXTRONICS TECHNOLOGY INDONESIA (MUAMMAR)', 'BM26-0091-002', 'DIAL INDICATOR', 'MITUTOYO / 2046S', 'MT-8821', 'FLX-26240', 'INV-26240', '0 - 10 mm', '420,000', 'SO-26240', '08-Sep-26', '08-Sep-27', '10-Sep-26', '18-Sep-26', 'TRIAL CIPTA JAYA', 'IN SITE', 'Done'],
+            ['OCTOBER', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['07-Oct-26', 'PCI PRIVATE LIMITED (YOS)', 'BE26-0101-001', 'FUNCTION GENERATOR', 'KEYSIGHT / 33500B', 'MY5800112', 'PCI-26280', 'INV-26280', '20MHz', '1,450,000', 'SO-26280', '12-Oct-26', '12-Oct-27', '15-Oct-26', '-', 'AFKAR', 'ON SITE', 'OK'],
+            ['NOVEMBER', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['05-Nov-26', 'SURYA TEKNOLOGI BATAM (NURUL)', 'BE26-0111-004', 'LCR METER', 'HIOKI / IM3536', 'HK-90122', 'STB-26310', 'INV-26310', '4Hz - 8MHz', '1,650,000', 'SO-26310', '09-Nov-26', '09-Nov-27', '11-Nov-26', '-', 'DANAR / VIKO', 'ON SITE', 'OK'],
+            ['14-Nov-26', 'EPSON BATAM (EVELYN)', 'BE26-0112-002', 'ESD SIMULATOR', 'NOISEKEN / ESS-S3011', 'NK-33021', 'EB-26322', 'INV-26322', '30kV', '2,800,000', 'SO-26322', '', '-', '-', '-', 'AFKAR', 'ON SITE', 'Belum dikalibrasi'],
+            ['DECEMBER', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['03-Dec-26', 'EPSON BATAM (EVELYN)', 'BE26-0121-001', 'DIGITAL MULTIMETER', 'FLUKE / 87V', 'FLK-87001', 'EB-26350', '-', 'AC/DC V, A, Ohm', '650,000', 'SO-26350', '', '-', '-', '-', 'AFKAR', 'ON SITE', 'Pending Kolom L'],
+            ['10-Dec-26', 'SAT NUSAPERSADA TBK (SHERLYN)', 'BE26-0122-003', 'SPECTRUM ANALYZER', 'RIGOL / DSA815', 'RG-81509', 'SN-26360', '-', '9kHz - 1.5GHz', '2,300,000', 'SO-26360', '12-Dec-26', '12-Dec-27', '15-Dec-26', '-', 'STEP / AF', 'ON SITE', 'Kolom L terisi']
+        ];
+
+        // ==========================================
+        // UNIFIED PARSER: parseRawRows(rawMatrix)
+        // Applies Month divider detection, Header skipping, Kolom A/C/D AND Exclusion, & Kolom L 2-Status rule
+        // ==========================================
+        function parseRawRows(rawMatrix) {
+            const records = [];
+            let currentSectionMonth = null;
+            let skippedEmptyRows = 0;
+
+            for (let i = 0; i < rawMatrix.length; i++) {
+                const row = (rawMatrix[i] || []).map(c => String(c ?? '').trim());
+                const colA = (row[0] ?? '').toString().trim();
+                const colB = (row[1] ?? '').toString().trim();
+                const colC = (row[2] ?? '').toString().trim();
+                const colD = (row[3] ?? '').toString().trim();
+                const colL = (row[11] ?? '').toString().trim();
+                const nonEmpty = row.filter(Boolean);
+
+                // Skip top title/header rows
+                const joinedUpper = row.slice(0, 18).join(' ').toUpperCase();
+                if (
+                    joinedUpper.includes('WORK ORDER 2026') ||
+                    joinedUpper.includes('DATA WORK ORDER TES 2026') ||
+                    colA.toUpperCase().includes('RECEIPT DATE') ||
+                    colC.toUpperCase() === 'WO#' ||
+                    colL.toUpperCase() === 'CALIBRATION' ||
+                    (row[7] || '').toUpperCase().includes('INVOICE#') ||
+                    (row[13] || '').toUpperCase().includes('SOFTCOPY RELEASED') ||
+                    (row[14] || '').toUpperCase().includes('HARDCOPY SUBMITTED')
+                ) {
+                    continue;
+                }
+
+                // Detect monthly divider row (e.g. "JANUARY", "FEBRUARY", ...)
+                const possibleMonth = detectMonthIdx(colA || colB);
+                const isMonthDivider = possibleMonth !== null && nonEmpty.length <= 3 && !colC && !colD;
+                if (isMonthDivider) {
+                    currentSectionMonth = possibleMonth;
+                    continue;
+                }
+
+                // Skip completely empty rows or rows where Kolom A, C & D are ALL empty
+                if (!colA && !colC && !colD) {
+                    if (nonEmpty.length > 0) skippedEmptyRows++;
+                    continue;
+                }
+
+                records.push(enrichRecord({
+                    rawA: colA,
+                    company: colB,
+                    rawC: colC,
+                    rawD: colD,
+                    pn: row[4],
+                    sn: row[5],
+                    po: row[6],
+                    invoice: row[7],
+                    range: row[8],
+                    price: row[9],
+                    so: row[10],
+                    colL: colL,
+                    dueDate: row[12],
+                    softcopy: row[13],
+                    hardcopy: row[14],
+                    engineer: row[15],
+                    siteStatus: row[16],
+                    remark: row[17],
+                    monthIdx: currentSectionMonth
+                }, records.length));
+            }
+
+            return { records, skippedEmptyRows };
+        }
+
+        // ==========================================
+        // LIVE SYNC WITH GOOGLE SHEETS (CSV + FALLBACK)
+        // ==========================================
+        async function syncDataFromSheets() {
+            const syncIcon = document.getElementById('syncIcon');
+            const badge = document.getElementById('syncStatusBadge');
+            const dotPing = document.getElementById('liveDotPing');
+            const dotCore = document.getElementById('liveDotCore');
+            const fallbackBanner = document.getElementById('fallbackBanner');
+
+            if (syncIcon) syncIcon.classList.add('animate-spin-sync');
+            if (badge) badge.textContent = 'Syncing...';
+
+            let loadedLive = false;
+
+            for (const baseUrl of CSV_ENDPOINTS) {
+                try {
+                    const url = `${baseUrl}&_ts=${Date.now()}`;
+                    const res = await fetch(url, { cache: 'no-store' });
+                    if (!res.ok) continue;
+                    const csvText = await res.text();
+                    if (!csvText || csvText.trim().startsWith('<!DOCTYPE html')) continue;
+
+                    const parsed = Papa.parse(csvText, { skipEmptyLines: false });
+                    if (parsed && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                        const result = parseRawRows(parsed.data);
+                        if (result.records.length > 0) {
+                            allRecords = result.records;
+                            excludedEmptyRowsCount = result.skippedEmptyRows;
+                            loadedLive = true;
+                            break;
+                        }
+                    }
+                } catch (_err) {
+                    // Continue to next endpoint or fallback
+                }
+            }
+
+            if (loadedLive) {
+                if (badge) badge.textContent = 'Live Sync';
+                if (dotPing) dotPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                if (dotCore) dotCore.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+                if (fallbackBanner) fallbackBanner.classList.add('hidden');
+            } else {
+                const fallbackResult = parseRawRows(FALLBACK_RAW_MATRIX);
+                allRecords = fallbackResult.records;
+                excludedEmptyRowsCount = fallbackResult.skippedEmptyRows;
+                if (badge) badge.textContent = 'Snapshot Mode';
+                if (dotPing) dotPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75';
+                if (dotCore) dotCore.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500';
+                if (fallbackBanner) fallbackBanner.classList.remove('hidden');
+            }
+
+            const excludedRowsEl = document.getElementById('excludedRowsCountText');
+            if (excludedRowsEl) {
+                excludedRowsEl.textContent = `${excludedEmptyRowsCount} rows skipped (A, C & D empty)`;
+            }
+            const kpiExcludedEl = document.getElementById('kpiExcludedText');
+            if (kpiExcludedEl) {
+                kpiExcludedEl.textContent = `${excludedEmptyRowsCount} rows excluded (A, C & D empty)`;
+            }
+
+            setTimeout(() => syncIcon.classList.remove('animate-spin-sync'), 400);
+            updateLastUpdated();
+            applyFiltersAndRender();
+            resetCountdown();
+        }
+
+        function updateLastUpdated() {
+            const now = new Date();
+            const t = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const el = document.getElementById('lastUpdatedText');
+            if (el) el.textContent = `Last synced: ${t} WIB`;
+        }
+
+        function changeAutoRefreshInterval() {
+            const selectEl = document.getElementById('autoRefreshSelect');
+            if (selectEl) autoRefreshSeconds = parseInt(selectEl.value, 10);
+            resetCountdown();
+        }
+
+        function resetCountdown() {
+            if (timerInterval) clearInterval(timerInterval);
+            const el = document.getElementById('countdownTimer');
+            if (autoRefreshSeconds === 0) {
+                if (el) el.textContent = 'Off';
+                return;
+            }
+            countdown = autoRefreshSeconds;
+            if (el) el.textContent = `${countdown}s`;
+            timerInterval = setInterval(() => {
+                countdown--;
+                if (countdown <= 0) {
+                    syncDataFromSheets();
+                } else if (el) {
+                    el.textContent = `${countdown}s`;
+                }
+            }, 1000);
+        }
+
+        function toggleSyncGuide() {
+            document.getElementById('syncGuideBox').classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // CUSTOM MONTH DROPDOWN MENU (2-Color Progress Bar)
+        // ==========================================
+        function toggleMonthDropdown(forceState) {
+            const menu = document.getElementById('monthDropdownMenu');
+            const trigger = document.getElementById('monthDropdownTrigger');
+            const chevron = document.getElementById('monthDropdownChevron');
+
+            isDropdownOpen = typeof forceState === 'boolean' ? forceState : !isDropdownOpen;
+            trigger.setAttribute('aria-expanded', String(isDropdownOpen));
+
+            if (isDropdownOpen) {
+                menu.classList.remove('dropdown-closed');
+                menu.classList.add('dropdown-open');
+                chevron.style.transform = 'rotate(180deg)';
+            } else {
+                menu.classList.add('dropdown-closed');
+                menu.classList.remove('dropdown-open');
+                chevron.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function getMonthStats(monthKey) {
+            const subset = monthKey === 'ALL' ? allRecords : allRecords.filter(r => r.monthIdx === monthKey);
+            const total = subset.length;
+            const completed = subset.filter(r => r.status === 'Completed').length;
+            const pending = subset.filter(r => r.status === 'Pending').length;
+            const cancel = subset.filter(r => r.status === 'Cancel').length;
+            const subcon = subset.filter(r => r.status === 'SubCon').length;
+            const activeTotal = completed + pending;
+            const pct = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : 0;
+            const pendingPct = activeTotal > 0 ? Math.max(0, 100 - pct) : 0;
+            return { total, activeTotal, completed, pending, cancel, subcon, pct, pendingPct };
+        }
+
+        function renderMonthDropdownMenu() {
+            const menu = document.getElementById('monthDropdownMenu');
+            const options = [
+                { key: 'ALL', label: 'All Months' },
+                ...MONTHS_EN.map((m, idx) => ({ key: idx, label: m }))
+            ];
+
+            menu.innerHTML = options.map(opt => {
+                const stats = getMonthStats(opt.key);
+                const isSelected = selectedMonth === opt.key;
+                const badgeColor = stats.total === 0 ? 'bg-slate-100 text-slate-400' : isSelected ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700';
+
+                return `
+                    <button type="button" onclick="selectMonth(${opt.key === 'ALL' ? `'ALL'` : opt.key})" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                        isSelected ? 'bg-indigo-50 border border-indigo-200' : 'hover:bg-slate-50 border border-transparent'
+                    }">
+                        <div class="w-5 flex items-center justify-center shrink-0">
+                            ${isSelected ? '<svg class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>'}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm ${isSelected ? 'font-bold text-indigo-900' : 'font-semibold text-slate-800'}">${opt.label}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeColor}">${stats.total} Certificate</span>
+                            </div>
+                            <div class="flex items-center gap-2 mt-1.5">
+                                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden flex">
+                                    <div class="bg-emerald-500 h-full transition-all duration-300" style="width: ${stats.total > 0 ? stats.pct : 0}%"></div>
+                                    <div class="bg-rose-500 h-full transition-all duration-300" style="width: ${stats.total > 0 ? stats.pendingPct : 0}%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-slate-600 w-7 text-right">${stats.pct}%</span>
+                            </div>
+                        </div>
+                    </button>
+                    ${opt.key === 'ALL' ? '<div class="my-1.5 border-t border-slate-100"></div>' : ''}
+                `;
+            }).join('');
+
+            const activeStats = getMonthStats(selectedMonth);
+            const activeLabel = selectedMonth === 'ALL' ? 'All Months' : MONTHS_EN[selectedMonth];
+            const fullLabel = selectedMonth === 'ALL' ? 'All Months 2026' : `${MONTHS_EN[selectedMonth]} 2026`;
+
+            document.getElementById('selectedMonthLabel').textContent = activeLabel;
+            const pctBadge = document.getElementById('selectedMonthPctBadge');
+            pctBadge.textContent = `${activeStats.pct}%`;
+            pctBadge.className = activeStats.total === 0
+                ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200'
+                : activeStats.pct >= 80
+                    ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+
+            document.getElementById('activePeriodBanner').textContent = `Showing Data: ${fullLabel}`;
+            document.getElementById('stripMonthLabel').textContent = fullLabel;
+            document.getElementById('chartMonthPill').textContent = activeLabel;
+            document.getElementById('doughnutSubtitle').textContent = `Completed vs Pending — ${activeLabel}`;
+            document.getElementById('companySubtitle').textContent = `Work Order volume per company — ${activeLabel}`;
+            document.getElementById('tableMonthBadge').textContent = activeLabel;
+
+            const resetChip = document.getElementById('resetMonthChip');
+            if (selectedMonth !== 'ALL') {
+                resetChip.classList.remove('hidden');
+                resetChip.classList.add('inline-flex');
+            } else {
+                resetChip.classList.add('hidden');
+                resetChip.classList.remove('inline-flex');
+            }
+        }
+
+        function selectMonth(monthKey) {
+            selectedMonth = monthKey;
+            currentPage = 1;
+            toggleMonthDropdown(false);
+            applyFiltersAndRender();
+        }
+
+        function stepMonth(delta) {
+            const cycle = ['ALL', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+            const idx = cycle.indexOf(selectedMonth);
+            const nextIdx = (idx + delta + cycle.length) % cycle.length;
+            selectMonth(cycle[nextIdx]);
+        }
+
+        // ==========================================
+        // STATUS FILTER PILLS & SEARCH
+        // ==========================================
+        function setStatusFilter(status) {
+            selectedStatus = status;
+            currentPage = 1;
+            updateStatusPillStyles();
+            applyFiltersAndRender();
+        }
+
+        function updateStatusPillStyles() {
+            const styles = {
+                ALL: 'bg-white text-slate-900 shadow-sm',
+                Completed: 'bg-emerald-600 text-white shadow-sm',
+                Pending: 'bg-rose-500 text-white shadow-sm',
+                Cancel: 'bg-slate-600 text-white shadow-sm',
+                SubCon: 'bg-purple-600 text-white shadow-sm'
+            };
+            const inactive = 'text-slate-600 hover:text-slate-900';
+            ['ALL', 'Completed', 'Pending', 'Cancel', 'SubCon'].forEach(key => {
+                const btn = document.getElementById(`pill-${key}`);
+                const countEl = document.getElementById(`pillCount-${key}`);
+                if (!btn || !countEl) return;
+                if (selectedStatus === key) {
+                    btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${styles[key]}`;
+                    countEl.className = key === 'ALL' ? 'ml-1 text-[11px] font-bold text-slate-500' : 'ml-1 text-[11px] font-bold text-white/90';
+                } else {
+                    btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${inactive}`;
+                    countEl.className = key === 'Completed'
+                        ? 'ml-1 text-[11px] font-bold text-emerald-600'
+                        : key === 'Pending'
+                            ? 'ml-1 text-[11px] font-bold text-rose-600'
+                            : key === 'SubCon'
+                                ? 'ml-1 text-[11px] font-bold text-purple-600'
+                                : 'ml-1 text-[11px] font-bold text-slate-500';
+                }
+            });
+        }
+
+        function handleSearchChange() {
+            currentPage = 1;
+            applyFiltersAndRender();
+        }
+
+        function handleSiteFilterChange() {
+            selectedSite = document.getElementById('siteFilterSelect').value;
+            currentPage = 1;
+            applyFiltersAndRender();
+        }
+
+        function resetAllFilters() {
+            selectedMonth = 'ALL';
+            selectedStatus = 'ALL';
+            selectedSite = 'ALL';
+            document.getElementById('siteFilterSelect').value = 'ALL';
+            document.getElementById('searchInput').value = '';
+            currentPage = 1;
+            updateStatusPillStyles();
+            applyFiltersAndRender();
+        }
+
+        function sortByColumn(col) {
+            if (sortCol === col) sortAsc = !sortAsc;
+            else { sortCol = col; sortAsc = true; }
+            applyFiltersAndRender();
+        }
+
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSizeSelect').value, 10);
+            currentPage = 1;
+            renderTable();
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+            currentPage = Math.min(totalPages, Math.max(1, currentPage + delta));
+            renderTable();
+        }
+
+        // ==========================================
+        // FILTERING, SORTING & DASHBOARD ORCHESTRATION
+        // ==========================================
+        function applyFiltersAndRender() {
+            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+            // 1. Month-scoped dataset (for KPIs and charts)
+            const monthScoped = selectedMonth === 'ALL'
+                ? allRecords
+                : allRecords.filter(r => r.monthIdx === selectedMonth);
+
+            // 2. Site filter within active month
+            const siteScoped = selectedSite === 'ALL'
+                ? monthScoped
+                : monthScoped.filter(r => r.siteStatus.toUpperCase().includes(selectedSite));
+
+            // 3. Search filter across key fields
+            const searchScoped = query === ''
+                ? siteScoped
+                : siteScoped.filter(r =>
+                    r.wo.toLowerCase().includes(query) ||
+                    r.company.toLowerCase().includes(query) ||
+                    r.product.toLowerCase().includes(query) ||
+                    r.pn.toLowerCase().includes(query) ||
+                    r.sn.toLowerCase().includes(query) ||
+                    r.po.toLowerCase().includes(query) ||
+                    r.so.toLowerCase().includes(query) ||
+                    r.invoice.toLowerCase().includes(query) ||
+                    r.engineer.toLowerCase().includes(query) ||
+                    r.colL.toLowerCase().includes(query) ||
+                    r.remark.toLowerCase().includes(query)
+                );
+
+            // Update live status pill counts
+            const countAll = searchScoped.length;
+            const countCompleted = searchScoped.filter(r => r.status === 'Completed').length;
+            const countPending = searchScoped.filter(r => r.status === 'Pending').length;
+            const countCancel = searchScoped.filter(r => r.status === 'Cancel').length;
+            const countSubCon = searchScoped.filter(r => r.status === 'SubCon').length;
+            document.getElementById('pillCount-ALL').textContent = countAll;
+            document.getElementById('pillCount-Completed').textContent = countCompleted;
+            document.getElementById('pillCount-Pending').textContent = countPending;
+            document.getElementById('pillCount-Cancel').textContent = countCancel;
+            document.getElementById('pillCount-SubCon').textContent = countSubCon;
+            filteredRecords = selectedStatus === 'ALL'
+                ? [...searchScoped]
+                : searchScoped.filter(r => r.status === selectedStatus);
+
+            // 5. Sort records
+            filteredRecords.sort((a, b) => {
+                const va = a[sortCol] ?? '';
+                const vb = b[sortCol] ?? '';
+                if (typeof va === 'number' && typeof vb === 'number') {
+                    return sortAsc ? va - vb : vb - va;
+                }
+                return sortAsc
+                    ? String(va).localeCompare(String(vb), undefined, { numeric: true, sensitivity: 'base' })
+                    : String(vb).localeCompare(String(va), undefined, { numeric: true, sensitivity: 'base' });
+            });
+
+            // Sync table header sort indicators
+            ['monthIdx', 'receiptDate', 'company', 'wo', 'product', 'colL', 'status'].forEach(col => {
+                const el = document.getElementById(`sort-${col}`);
+                if (!el) return;
+                if (sortCol === col) {
+                    el.textContent = sortAsc ? '↑' : '↓';
+                    el.className = col === 'colL' ? 'text-indigo-700 font-bold' : 'text-indigo-600 font-bold';
+                } else {
+                    el.textContent = '↕';
+                    el.className = col === 'colL' ? 'text-indigo-400' : 'text-slate-300';
+                }
+            });
+
+            document.getElementById('stripFilteredCount').textContent = filteredRecords.length;
+
+            renderMonthDropdownMenu();
+            updateKPIs(monthScoped);
+            updateMonthlyChart();
+            updateDoughnutChart(monthScoped);
+            updateCompanyChart(monthScoped);
+            renderTable();
+        }
+
+        // ==========================================
+        // 5 KPI CARDS UPDATE (Cancel & SubCon terpisah dari Completed & Pending)
+        // ==========================================
+        function updateKPIs(records) {
+            const total = records.length;
+            const completed = records.filter(r => r.status === 'Completed').length;
+            const pending = records.filter(r => r.status === 'Pending').length;
+            const cancel = records.filter(r => r.status === 'Cancel').length;
+            const subcon = records.filter(r => r.status === 'SubCon').length;
+            const activeTotal = completed + pending;
+
+            const compPct = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : 0;
+            const pendPct = activeTotal > 0 ? Math.max(0, 100 - compPct) : 0;
+            const cancelPct = total > 0 ? Math.round((cancel / total) * 100) : 0;
+            const subconPct = total > 0 ? Math.round((subcon / total) * 100) : 0;
+
+            document.getElementById('kpiTotal').textContent = total;
+            document.getElementById('kpiCompleted').textContent = completed;
+            document.getElementById('kpiCompletedPct').textContent = `${compPct}%`;
+
+            document.getElementById('kpiPending').textContent = pending;
+            document.getElementById('kpiPendingPct').textContent = `${pendPct}%`;
+
+            document.getElementById('kpiCancel').textContent = cancel;
+            document.getElementById('kpiCancelPct').textContent = `${cancelPct}%`;
+
+            document.getElementById('kpiSubCon').textContent = subcon;
+            document.getElementById('kpiSubConPct').textContent = `${subconPct}%`;
+
+            document.getElementById('kpiRate').textContent = `${compPct}%`;
+            document.getElementById('segCompleted').style.width = `${compPct}%`;
+            document.getElementById('segPending').style.width = `${pendPct}%`;
+            document.getElementById('rateDoneLabel').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Done (${compPct}%)`;
+            document.getElementById('ratePendLabel').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>Pend (${pendPct}%)`;
+        }
+
+        // ==========================================
+        // CHARTS (Chart.js — Completed, Pending, Cancel, SubCon)
+        // ==========================================
+        function updateMonthlyChart() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#CBD5E1' : '#475569';
+            const gridColor = isDark ? '#1E293B' : '#F1F5F9';
+
+            const completed = Array(12).fill(0);
+            const pending = Array(12).fill(0);
+            const cancel = Array(12).fill(0);
+            const subcon = Array(12).fill(0);
+
+            allRecords.forEach(r => {
+                if (r.monthIdx >= 0 && r.monthIdx <= 11) {
+                    if (r.status === 'Completed') completed[r.monthIdx]++;
+                    else if (r.status === 'Pending') pending[r.monthIdx]++;
+                    else if (r.status === 'Cancel') cancel[r.monthIdx]++;
+                    else subcon[r.monthIdx]++;
+                }
+            });
+
+            const colorize = (hex, idx) => (selectedMonth === 'ALL' || selectedMonth === idx) ? hex : hex + '59';
+
+            const canvas = document.getElementById('monthlyChart');
+            if (!canvas) return;
+
+            const datasets = [
+                {
+                    label: 'Completed',
+                    data: completed,
+                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#10B981', i)),
+                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#047857' : 'transparent'),
+                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
+                    borderRadius: 4
+                },
+                {
+                    label: 'Pending',
+                    data: pending,
+                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#F43F5E', i)),
+                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#BE123C' : 'transparent'),
+                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
+                    borderRadius: 4
+                },
+                {
+                    label: 'Cancel',
+                    data: cancel,
+                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#64748B', i)),
+                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#334155' : 'transparent'),
+                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
+                    borderRadius: 4
+                },
+                {
+                    label: 'SubCon',
+                    data: subcon,
+                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#9333EA', i)),
+                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#6B21A8' : 'transparent'),
+                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
+                    borderRadius: 4
+                }
+            ];
+
+            if (monthlyChartInstance) {
+                monthlyChartInstance.data.labels = MONTHS_SHORT;
+                monthlyChartInstance.data.datasets = datasets;
+                monthlyChartInstance.options.plugins.legend.labels.color = tickColor;
+                monthlyChartInstance.options.scales.x.ticks.color = tickColor;
+                monthlyChartInstance.options.scales.y.ticks.color = tickColor;
+                monthlyChartInstance.options.scales.y.grid.color = gridColor;
+                monthlyChartInstance.update();
+                return;
+            }
+
+            monthlyChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: MONTHS_SHORT,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (_e, elements) => {
+                        if (elements && elements.length > 0) {
+                            const clicked = elements[0].index;
+                            selectMonth(selectedMonth === clicked ? 'ALL' : clicked);
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: tickColor, usePointStyle: true, font: { family: 'Inter', size: 11, weight: '600' } }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '600' } } },
+                        y: { stacked: true, beginAtZero: true, ticks: { color: tickColor, precision: 0, font: { family: 'Inter', size: 11 } }, grid: { color: gridColor } }
+                    }
+                }
+            });
+        }
+
+        function updateDoughnutChart(records) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#CBD5E1' : '#475569';
+            const borderColor = isDark ? '#111827' : '#FFFFFF';
+
+            const completed = records.filter(r => r.status === 'Completed').length;
+            const pending = records.filter(r => r.status === 'Pending').length;
+            const cancel = records.filter(r => r.status === 'Cancel').length;
+            const subcon = records.filter(r => r.status === 'SubCon').length;
+            const activeTotal = completed + pending;
+            const pct = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : 0;
+            document.getElementById('doughnutCenterPct').textContent = `${pct}%`;
+
+            const canvas = document.getElementById('statusChart');
+            if (!canvas) return;
+
+            const labels = [`Completed (${completed})`, `Pending (${pending})`, `Cancel (${cancel})`, `SubCon (${subcon})`];
+            const dataValues = [completed, pending, cancel, subcon];
+
+            if (statusChartInstance) {
+                statusChartInstance.data.labels = labels;
+                statusChartInstance.data.datasets[0].data = dataValues;
+                statusChartInstance.data.datasets[0].borderColor = borderColor;
+                statusChartInstance.options.plugins.legend.labels.color = tickColor;
+                statusChartInstance.update();
+                return;
+            }
+
+            statusChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: ['#10B981', '#F43F5E', '#64748B', '#9333EA'],
+                        borderWidth: 2,
+                        borderColor: borderColor
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: tickColor, usePointStyle: true, padding: 14, font: { family: 'Inter', size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCompanyChart(records) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#CBD5E1' : '#475569';
+            const gridColor = isDark ? '#1E293B' : '#F1F5F9';
+
+            const map = {};
+            records.forEach(r => {
+                const name = r.company.split('(')[0].trim() || r.company;
+                if (!map[name]) map[name] = { done: 0, pend: 0, cancel: 0, subcon: 0, total: 0 };
+                if (r.status === 'Completed') map[name].done++;
+                else if (r.status === 'Pending') map[name].pend++;
+                else if (r.status === 'Cancel') map[name].cancel++;
+                else map[name].subcon++;
+                map[name].total++;
+            });
+
+            const top = Object.entries(map).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
+            const canvas = document.getElementById('companyChart');
+            if (!canvas) return;
+
+            const labels = top.map(x => x[0]);
+            const datasets = [
+                { label: 'Completed', data: top.map(x => x[1].done), backgroundColor: '#10B981', borderRadius: 4, barThickness: 16 },
+                { label: 'Pending', data: top.map(x => x[1].pend), backgroundColor: '#F43F5E', borderRadius: 4, barThickness: 16 },
+                { label: 'Cancel', data: top.map(x => x[1].cancel), backgroundColor: '#64748B', borderRadius: 4, barThickness: 16 },
+                { label: 'SubCon', data: top.map(x => x[1].subcon), backgroundColor: '#9333EA', borderRadius: 4, barThickness: 16 }
+            ];
+
+            if (companyChartInstance) {
+                companyChartInstance.data.labels = labels;
+                companyChartInstance.data.datasets = datasets;
+                companyChartInstance.options.plugins.legend.labels.color = tickColor;
+                companyChartInstance.options.scales.x.ticks.color = tickColor;
+                companyChartInstance.options.scales.x.grid.color = gridColor;
+                companyChartInstance.options.scales.y.ticks.color = tickColor;
+                companyChartInstance.update();
+                return;
+            }
+
+            companyChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { color: tickColor, usePointStyle: true, font: { family: 'Inter', size: 11, weight: '600' } } } },
+                    scales: {
+                        x: { stacked: true, beginAtZero: true, ticks: { color: tickColor, precision: 0 }, grid: { color: gridColor } },
+                        y: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '500' } } }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // TABLE RENDERING & DETAIL MODAL
+        // ==========================================
+        function getStatusBadgeHtml(status) {
+            if (status === 'Completed') {
+                return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Completed</span>';
+            }
+            if (status === 'Cancel') {
+                return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Cancel</span>';
+            }
+            if (status === 'SubCon') {
+                return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200"><span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>SubCon</span>';
+            }
+            return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Pending</span>';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('dataTableBody');
+            if (!tbody) return;
+
+            const total = filteredRecords.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(total, startIdx + pageSize);
+            const slice = filteredRecords.slice(startIdx, endIdx);
+
+            const infoEl = document.getElementById('paginationInfo');
+            const pageEl = document.getElementById('pageIndicator');
+            const prevBtn = document.getElementById('prevPageBtn');
+            const nextBtn = document.getElementById('nextPageBtn');
+            if (infoEl) infoEl.textContent = total === 0 ? '0 - 0 of 0' : `${startIdx + 1} - ${endIdx} of ${total}`;
+            if (pageEl) pageEl.textContent = `${currentPage} / ${totalPages}`;
+            if (prevBtn) prevBtn.disabled = currentPage <= 1;
+            if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+            if (slice.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">No records match the current filters.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = slice.map(r => {
+                const colLDisplay = r.colL ? escapeHtml(r.colL) : '<span class="text-rose-500 font-semibold italic">Empty</span>';
+                return `
+                    <tr onclick="openModalById(${r.id})" class="hover:bg-indigo-50/40 transition-colors cursor-pointer">
+                        <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHtml(r.monthShort)} 26</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap font-mono text-slate-600">${escapeHtml(r.receiptDate)}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-800 max-w-[200px] truncate" title="${escapeHtml(r.company)}">${escapeHtml(r.company)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-mono font-semibold text-indigo-700">${escapeHtml(r.wo)}</td>
+                        <td class="px-4 py-3 text-slate-700 max-w-[220px] truncate" title="${escapeHtml(r.product)}">${escapeHtml(r.product)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap bg-indigo-50/30 font-mono text-indigo-900">${colLDisplay}</td>
+                        <td class="px-4 py-3 text-slate-600 max-w-[160px] truncate" title="${escapeHtml(r.engineer)}">${escapeHtml(r.engineer)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${getStatusBadgeHtml(r.status)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openModalById(id) {
+            const r = allRecords.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('modalWo').textContent = r.wo;
+            document.getElementById('modalProduct').textContent = r.product;
+            document.getElementById('modalCompany').textContent = r.company;
+            document.getElementById('modalSite').textContent = r.siteStatus;
+            document.getElementById('modalPn').textContent = r.pn;
+            document.getElementById('modalSn').textContent = r.sn;
+            document.getElementById('modalPo').textContent = r.po;
+            document.getElementById('modalSo').textContent = r.so;
+            document.getElementById('modalInvoice').textContent = r.invoice;
+            document.getElementById('modalRange').textContent = r.range;
+            document.getElementById('modalEngineer').textContent = r.engineer;
+            document.getElementById('modalRemark').textContent = r.remark;
+
+            document.getElementById('tlReceipt').textContent = r.receiptDate;
+            document.getElementById('tlCal').textContent = r.colL || '-';
+            document.getElementById('tlDue').textContent = r.dueDate;
+            document.getElementById('tlSoft').textContent = r.softcopy;
+            document.getElementById('tlHard').textContent = r.hardcopy;
+
+            const badge = document.getElementById('modalStatusBadge');
+            badge.outerHTML = `<span id="modalStatusBadge">${getStatusBadgeHtml(r.status)}</span>`;
+
+            const calBox = document.getElementById('tlCalBox');
+            if (calBox) {
+                calBox.className = r.status === 'Pending'
+                    ? 'p-2.5 rounded-xl bg-rose-50 border border-rose-200'
+                    : r.status === 'Completed'
+                        ? 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200'
+                        : r.status === 'SubCon'
+                            ? 'p-2.5 rounded-xl bg-purple-50 border border-purple-200'
+                            : 'p-2.5 rounded-xl bg-slate-100 border border-slate-300';
+            }
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // THEME TOGGLE (DARK / LIGHT)
+        // ==========================================
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            }
+            if (label) {
+                label.textContent = isDark ? 'Light Theme' : 'Dark Theme';
+            }
+            if (window.lucide) lucide.createIcons();
+            if (allRecords.length > 0) {
+                const monthScoped = selectedMonth === 'ALL' ? allRecords : allRecords.filter(r => r.monthIdx === selectedMonth);
+                updateMonthlyChart();
+                updateDoughnutChart(monthScoped);
+                updateCompanyChart(monthScoped);
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const nextTheme = isDark ? 'light' : 'dark';
+            try { localStorage.setItem('cert_tracker_theme', nextTheme); } catch (_e) {}
+            applyTheme(nextTheme);
+        }
+
+        // ==========================================
+        // LIVE DATE & TIME CLOCK (Real-time)
+        // ==========================================
+        function updateLiveClock() {
+            const el = document.getElementById('liveDateTimeText');
+            if (!el) return;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-GB', {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+            const timeStr = now.toLocaleTimeString('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            el.textContent = `${dateStr} • ${timeStr} WIB`;
+        }
+
+        // Init
+        window.onload = function () {
+            lucide.createIcons();
+            updateLiveClock();
+            setInterval(updateLiveClock, 1000);
+            let savedTheme = 'light';
+            try { savedTheme = localStorage.getItem('cert_tracker_theme') || 'light'; } catch (_e) {}
+            applyTheme(savedTheme);
+            updateStatusPillStyles();
+            syncDataFromSheets();
+        };
+    </script>
+</body>
+</html>
