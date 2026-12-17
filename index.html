@@ -258,8 +258,8 @@
             <div class="pointer-events-none absolute right-10 -bottom-12 w-64 h-64 rounded-full bg-emerald-400/20 blur-3xl animate-aurora-alt" aria-hidden="true"></div>
 
             <!-- Bright Animated MSG Logo Watermark Layer (Left-aligned) -->
-            <div class="pointer-events-none absolute inset-y-0 left-3 sm:left-6 flex items-center opacity-95" aria-hidden="true">
-                <svg viewBox="0 0 130 76" class="h-[92%] max-h-28 sm:max-h-32 w-auto animate-msg-float drop-shadow-[0_0_18px_rgba(255,255,255,0.22)]" xmlns="http://www.w3.org/2000/svg">
+            <div class="pointer-events-none absolute inset-y-0 left-3 sm:left-6 flex items-center opacity-25 sm:opacity-75 lg:opacity-95" aria-hidden="true">
+                <svg viewBox="0 0 130 76" class="h-[82%] sm:h-[92%] max-h-24 sm:max-h-28 lg:max-h-32 w-auto animate-msg-float drop-shadow-[0_0_18px_rgba(255,255,255,0.22)]" xmlns="http://www.w3.org/2000/svg">
                     <g transform="translate(60, 4)" opacity="1">
                         <path d="M12 36 C2 20, 6 4, 24 2 C38 1, 42 12, 30 28 C24 34, 18 37, 12 36 Z" fill="#F97316"/>
                         <path d="M12 36 C0 32, -2 20, 6 16 C14 13, 22 22, 18 34 Z" fill="#8B5CF6" opacity="0.95"/>
@@ -276,11 +276,11 @@
             <!-- Subtle Left-to-Right Soft White Glow Gradient Overlay -->
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-slate-900/20 to-white/10" aria-hidden="true"></div>
 
-            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
                     <!-- Title & Company Name (Positioned in the middle-left beside the MSG logo) -->
-                    <div class="pl-0 lg:pl-44">
-                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                    <div class="pl-0 sm:pl-32 lg:pl-44">
+                        <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
                             Certificate Completion Tracker <span class="text-emerald-400">2026</span>
                         </h1>
                         <p class="text-xs sm:text-sm font-medium text-slate-300 mt-0.5">PT. Mitra Sistematika Global</p>
@@ -386,7 +386,7 @@
                         </button>
 
                         <!-- Dropdown Panel -->
-                        <div id="monthDropdownMenu" class="dropdown-panel dropdown-closed absolute left-0 top-full mt-2 w-72 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-40"></div>
+                        <div id="monthDropdownMenu" class="dropdown-panel dropdown-closed absolute left-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-80 sm:max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-40"></div>
                     </div>
 
                     <button id="resetMonthChip" type="button" onclick="selectMonth('ALL')" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer">
@@ -402,36 +402,36 @@
                     </select>
 
                     <!-- Search Box -->
-                    <div class="relative flex-1 min-w-[200px] sm:w-64">
+                    <div class="relative w-full sm:w-64 sm:flex-1 sm:min-w-[200px]">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         <input id="searchInput" type="text" oninput="handleSearchChange()" placeholder="Search WO#, Company, Product, Engineer..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
                 <!-- Right: Status Filter Pills -->
-                <div class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                    <button id="pill-ALL" type="button" onclick="setStatusFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-sm">
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
+                    <button id="pill-ALL" type="button" onclick="setStatusFilter('ALL')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-sm">
                         All <span id="pillCount-ALL" class="ml-1 text-[11px] font-bold text-slate-500">0</span>
                     </button>
-                    <button id="pill-Completed" type="button" onclick="setStatusFilter('Completed')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                    <button id="pill-Completed" type="button" onclick="setStatusFilter('Completed')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
                         Completed <span id="pillCount-Completed" class="ml-1 text-[11px] font-bold text-emerald-600">0</span>
                     </button>
-                    <button id="pill-Pending" type="button" onclick="setStatusFilter('Pending')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                    <button id="pill-Pending" type="button" onclick="setStatusFilter('Pending')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
                         Pending <span id="pillCount-Pending" class="ml-1 text-[11px] font-bold text-rose-600">0</span>
                     </button>
-                    <button id="pill-Cancel" type="button" onclick="setStatusFilter('Cancel')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                    <button id="pill-Cancel" type="button" onclick="setStatusFilter('Cancel')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
                         Cancel <span id="pillCount-Cancel" class="ml-1 text-[11px] font-bold text-slate-500">0</span>
                     </button>
-                    <button id="pill-SubCon" type="button" onclick="setStatusFilter('SubCon')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                    <button id="pill-SubCon" type="button" onclick="setStatusFilter('SubCon')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
                         SubCon <span id="pillCount-SubCon" class="ml-1 text-[11px] font-bold text-purple-600">0</span>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Horizontal KPI Cards Row -->
-        <section class="overflow-x-auto pb-1">
-            <div class="grid grid-cols-6 gap-4 min-w-[1020px]">
+        <!-- Responsive KPI Cards Grid (2 cols mobile, 3 cols tablet, 6 cols desktop) -->
+        <section>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
                 <!-- Total Certificates -->
                 <div class="card-surface kpi-card rounded-2xl p-4 relative overflow-hidden">
                     <div class="pointer-events-none absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-slate-400/10 blur-xl"></div>
