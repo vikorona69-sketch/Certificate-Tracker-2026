@@ -282,14 +282,22 @@
                     <!-- Title & Company Name (Positioned in the middle-left beside the MSG logo) -->
                     <div class="pl-0 sm:pl-32 lg:pl-44">
                         <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                            Certificate Completion Tracker <span class="text-emerald-400">2026</span>
+                            Certificate Completion Tracker <span id="headerYearText" class="text-emerald-400">2026</span>
                         </h1>
                         <p class="text-xs sm:text-sm font-medium text-slate-300 mt-0.5">PT. Mitra Sistematika Global</p>
+                        <!-- Year Switcher Menu (2026 / 2025) -->
+                        <div class="mt-2.5 inline-flex items-center gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/80">
+                            <button id="yearBtn-2026" type="button" onclick="selectYear('2026')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow-sm">
+                                Tahun 2026
+                            </button>
+                            <button id="yearBtn-2025" type="button" onclick="selectYear('2025')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-300 hover:text-white">
+                                Tahun 2025
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Right Header Controls -->
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <!-- Live Status Indicator -->
                         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-xs">
                             <span class="relative flex h-2.5 w-2.5">
                                 <span id="liveDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -297,21 +305,15 @@
                             </span>
                             <span id="syncStatusBadge" class="font-medium text-slate-200">Initializing...</span>
                         </div>
-
-                        <!-- Auto-Sync Selector -->
                         <select id="autoRefreshSelect" onchange="changeAutoRefreshInterval()" title="Auto-Sync Interval" class="px-2.5 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
                             <option value="60" selected>Auto: 60s</option>
                             <option value="30">Auto: 30s</option>
                             <option value="0">Auto: Off</option>
                         </select>
-
-                        <!-- Sync Now Button -->
                         <button id="syncBtn" onclick="syncDataFromSheets()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:from-indigo-700 active:to-violet-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-900/40 transition-all cursor-pointer">
                             <i id="syncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
                             <span>Sync Now</span>
                         </button>
-
-                        <!-- Theme Toggle Button (Dark / Light) -->
                         <button id="themeToggleBtn" type="button" onclick="toggleTheme()" title="Switch Dark / Light Theme" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-100 border border-slate-700 text-xs sm:text-sm font-medium shadow-sm transition-all cursor-pointer">
                             <i id="themeIcon" data-lucide="moon" class="w-4 h-4 text-amber-300"></i>
                             <span id="themeLabel">Dark Theme</span>
@@ -324,7 +326,6 @@
 
     <!-- Main Dashboard Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
         <!-- Fallback Snapshot Banner -->
         <div id="fallbackBanner" class="hidden rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-amber-900">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -332,14 +333,10 @@
                     <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
                     <div>
                         <p class="text-sm font-semibold">Snapshot Mode Active</p>
-                        <p class="text-xs text-amber-800 mt-0.5">
-                            Google Sheets data cannot be accessed directly (private/CORS). Displaying snapshot data.
-                        </p>
+                        <p class="text-xs text-amber-800 mt-0.5">Google Sheets data cannot be accessed directly (private/CORS). Displaying snapshot data.</p>
                     </div>
                 </div>
-                <button type="button" onclick="toggleSyncGuide()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition cursor-pointer shrink-0">
-                    How to Enable Live Sync
-                </button>
+                <button type="button" onclick="toggleSyncGuide()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition cursor-pointer shrink-0">How to Enable Live Sync</button>
             </div>
             <div id="syncGuideBox" class="hidden mt-3 pt-3 border-t border-amber-200/80 text-xs text-amber-900 space-y-1">
                 <p>1. Open your Google Spreadsheet &rarr; click the <strong>Share</strong> button.</p>
@@ -365,9 +362,7 @@
         <!-- Sticky Filter & Control Bar -->
         <div class="sticky top-2 z-30 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl p-3.5 shadow-md shadow-slate-200/50">
             <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                <!-- Left: Month Dropdown + Stepper + Site + Search -->
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <!-- Month Stepper & Custom Dropdown -->
                     <div class="relative flex items-center gap-1">
                         <button type="button" onclick="stepMonth(-1)" title="Previous Month" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
                             <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -385,31 +380,21 @@
                         <button id="nextMonthBtn" type="button" onclick="stepMonth(1)" title="Next Month" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </button>
-
-                        <!-- Dropdown Panel -->
                         <div id="monthDropdownMenu" class="dropdown-panel dropdown-closed absolute left-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-80 sm:max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-40"></div>
                     </div>
-
                     <button id="resetMonthChip" type="button" onclick="selectMonth('ALL')" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        Reset Month
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i> Reset Month
                     </button>
-
-                    <!-- Site Filter -->
                     <select id="siteFilterSelect" onchange="handleSiteFilterChange()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
                         <option value="ALL">Site: All</option>
                         <option value="ON SITE">ON SITE</option>
                         <option value="IN SITE">IN SITE</option>
                     </select>
-
-                    <!-- Search Box -->
                     <div class="relative w-full sm:w-64 sm:flex-1 sm:min-w-[200px]">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         <input id="searchInput" type="text" oninput="handleSearchChange()" placeholder="Search WO#, Company, Product, Engineer..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
-
-                <!-- Right: Status Filter Pills -->
                 <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
                     <button id="pill-ALL" type="button" onclick="setStatusFilter('ALL')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-sm">
                         All <span id="pillCount-ALL" class="ml-1 text-[11px] font-bold text-slate-500">0</span>
@@ -430,7 +415,7 @@
             </div>
         </div>
 
-        <!-- Responsive KPI Cards Grid (2 cols mobile, 3 cols tablet, 6 cols desktop) -->
+        <!-- Responsive KPI Cards Grid -->
         <section>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
                 <!-- Total Certificates -->
@@ -620,7 +605,7 @@
                             <th onclick="sortByColumn('product')" class="lg:w-[15%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">Product <span id="sort-product" class="text-slate-300">↕</span></th>
                             <th onclick="sortByColumn('softcopy')" class="lg:w-[10%] px-3 lg:px-2.5 py-3 cursor-pointer bg-indigo-50/70 text-indigo-800 whitespace-nowrap lg:truncate">Softcopy (N) <span id="sort-softcopy" class="text-indigo-400">↕</span></th>
                             <th onclick="sortByColumn('price')" class="lg:w-[11%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">Price (J) <span id="sort-price" class="text-slate-300">↕</span></th>
-                            <th class="lg:w-[10%] px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate">Engineer</th>
+                            <th onclick="sortByColumn('engineer')" class="lg:w-[10%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">Engineer <span id="sort-engineer" class="text-slate-300">↕</span></th>
                             <th onclick="sortByColumn('status')" class="lg:w-[10%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Status <span id="sort-status" class="text-slate-300">↕</span></th>
                         </tr>
                     </thead>
@@ -773,10 +758,20 @@
         // CONSTANTS & APPLICATION STATE
         // ==========================================
         const SPREADSHEET_ID = '1laVh1FqbpJeLnlI1SCBxBS4TxvbowYcgubHjCMww4To';
-        const CSV_ENDPOINTS = [
-            `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=0`,
-            `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=0`
-        ];
+        const YEAR_CONFIG = {
+            '2026': {
+                label: '2026',
+                short: '26',
+                gid: '0'
+            },
+            '2025': {
+                label: '2025',
+                short: '25',
+                gid: '120620172'
+            }
+        };
+
+        let selectedYear = '2026';
 
         const MONTHS_EN = [
             'January', 'February', 'March', 'April', 'May', 'June',
@@ -827,6 +822,37 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function getCsvEndpointsForYear(year) {
+            const gid = YEAR_CONFIG[year]?.gid ?? '0';
+            return [
+                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`,
+                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}`
+            ];
+        }
+
+        function updateYearMenuStyles() {
+            ['2026', '2025'].forEach(y => {
+                const btn = document.getElementById(`yearBtn-${y}`);
+                if (!btn) return;
+                if (selectedYear === y) {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-300 hover:text-white';
+                }
+            });
+            const headerYearEl = document.getElementById('headerYearText');
+            if (headerYearEl) headerYearEl.textContent = selectedYear;
+        }
+
+        function selectYear(year) {
+            if (selectedYear === year) return;
+            selectedYear = year;
+            selectedMonth = 'ALL';
+            currentPage = 1;
+            updateYearMenuStyles();
+            syncDataFromSheets();
+        }
+
         function parsePriceValue(raw) {
             if (raw === null || raw === undefined) return 0;
             const cleaned = String(raw).replace(/[^0-9]/g, '');
@@ -853,7 +879,7 @@
         // ==========================================
         // CORE RULE: 4-STATUS ENGINE (Cancel / SubCon / Completed / Pending)
         // - Cancel: jika ada tanda CANCEL/BATAL/flag isRedText
-        // - SubCon: jika Kolom P (Engineer) mengandung nama: Trial, Goodwill, Beslab, Megah, Kemenkes, Global Quality
+        // - SubCon: jika Kolom P (Engineer) mengandung nama: Trial, Goodwill, Beslab, Megah, Kemenkes, Global Quality, Telkom, Caltesys, CV. Difa, Global, Mastercal, Eastern, Teknora
         // - Completed: jika Kolom N (Softcopy Released) terisi (bukan kosong / "-")
         // - Pending: jika Kolom N (Softcopy Released) kosong / "-"
         // SubCon tidak termasuk dalam Completed, Pending, maupun Cancel.
@@ -864,7 +890,19 @@
             'BESLAB',
             'MEGAH',
             'KEMENKES',
-            'GLOBAL QUALITY'
+            'GLOBAL QUALITY',
+            'TELKOM',
+            'CALTESYS',
+            'CV. DIFA',
+            'GLOBAL',
+            'MASTERCAL',
+            'EASTERN',
+            'TEKNORA',
+            'ALMEGA',
+            'CALTEST',
+            'TCJ',
+            'MAHINDO',
+            'JAD'
         ];
 
         function isSubConEngineer(rawEngineer) {
@@ -1072,6 +1110,11 @@
                     continue;
                 }
 
+                // Skip rows where Product Name (Kolom D) contains "On Site Charge" / "On-Site Charge"
+                if (/ON[\s\-]*SITE\s*CHARGE/i.test(colD)) {
+                    continue;
+                }
+
                 records.push(enrichRecord({
                     rawA: colA,
                     company: colB,
@@ -1111,11 +1154,12 @@
 
             if (syncIcon) syncIcon.classList.add('animate-spin-sync');
             if (floatingSyncIcon) floatingSyncIcon.classList.add('animate-spin-sync');
-            if (badge) badge.textContent = 'Syncing...';
+            if (badge) badge.textContent = `Syncing ${selectedYear}...`;
 
             let loadedLive = false;
+            const endpoints = getCsvEndpointsForYear(selectedYear);
 
-            for (const baseUrl of CSV_ENDPOINTS) {
+            for (const baseUrl of endpoints) {
                 try {
                     const url = `${baseUrl}&_ts=${Date.now()}`;
                     const res = await fetch(url, { cache: 'no-store' });
@@ -1139,7 +1183,7 @@
             }
 
             if (loadedLive) {
-                if (badge) badge.textContent = 'Live Sync';
+                if (badge) badge.textContent = `Live Sync (${selectedYear})`;
                 if (dotPing) dotPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
                 if (dotCore) dotCore.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
                 if (fallbackBanner) fallbackBanner.classList.add('hidden');
@@ -1281,7 +1325,7 @@
 
             const activeStats = getMonthStats(selectedMonth);
             const activeLabel = selectedMonth === 'ALL' ? 'All Months' : MONTHS_EN[selectedMonth];
-            const fullLabel = selectedMonth === 'ALL' ? 'All Months 2026' : `${MONTHS_EN[selectedMonth]} 2026`;
+            const fullLabel = selectedMonth === 'ALL' ? `All Months ${selectedYear}` : `${MONTHS_EN[selectedMonth]} ${selectedYear}`;
 
             document.getElementById('selectedMonthLabel').textContent = activeLabel;
             const pctBadge = document.getElementById('selectedMonthPctBadge');
@@ -1368,7 +1412,8 @@
         }
 
         function handleSiteFilterChange() {
-            selectedSite = document.getElementById('siteFilterSelect').value;
+            const siteEl = document.getElementById('siteFilterSelect');
+            selectedSite = siteEl ? siteEl.value : 'ALL';
             currentPage = 1;
             applyFiltersAndRender();
         }
@@ -1377,8 +1422,10 @@
             selectedMonth = 'ALL';
             selectedStatus = 'ALL';
             selectedSite = 'ALL';
-            document.getElementById('siteFilterSelect').value = 'ALL';
-            document.getElementById('searchInput').value = '';
+            const siteEl = document.getElementById('siteFilterSelect');
+            if (siteEl) siteEl.value = 'ALL';
+            const searchEl = document.getElementById('searchInput');
+            if (searchEl) searchEl.value = '';
             currentPage = 1;
             updateStatusPillStyles();
             applyFiltersAndRender();
@@ -1406,7 +1453,8 @@
         // FILTERING, SORTING & DASHBOARD ORCHESTRATION
         // ==========================================
         function applyFiltersAndRender() {
-            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const searchEl = document.getElementById('searchInput');
+            const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
 
             // 1. Month-scoped dataset (for KPIs and charts)
             const monthScoped = selectedMonth === 'ALL'
@@ -1457,6 +1505,13 @@
                     const pb = parsePriceValue(b.price);
                     return sortAsc ? pa - pb : pb - pa;
                 }
+                if (sortCol === 'engineer') {
+                    const ea = a.status === 'SubCon' ? '-' : (a.engineer ?? '');
+                    const eb = b.status === 'SubCon' ? '-' : (b.engineer ?? '');
+                    return sortAsc
+                        ? String(ea).localeCompare(String(eb), undefined, { numeric: true, sensitivity: 'base' })
+                        : String(eb).localeCompare(String(ea), undefined, { numeric: true, sensitivity: 'base' });
+                }
                 const va = a[sortCol] ?? '';
                 const vb = b[sortCol] ?? '';
                 if (typeof va === 'number' && typeof vb === 'number') {
@@ -1468,7 +1523,7 @@
             });
 
             // Sync table header sort indicators
-            ['monthIdx', 'receiptDate', 'company', 'wo', 'product', 'softcopy', 'price', 'status'].forEach(col => {
+            ['monthIdx', 'receiptDate', 'company', 'wo', 'product', 'softcopy', 'price', 'engineer', 'status'].forEach(col => {
                 const el = document.getElementById(`sort-${col}`);
                 if (!el) return;
                 if (sortCol === col) {
@@ -1764,7 +1819,7 @@
 
             const grandTotal = totals.reduce((a, b) => a + b, 0);
             const badge = document.getElementById('priceGrandTotalBadge');
-            if (badge) badge.textContent = `Total 2026: ${formatRupiah(grandTotal)}`;
+            if (badge) badge.textContent = `Total ${selectedYear}: ${formatRupiah(grandTotal)}`;
 
             // Update Price Chart
             const isDark = document.documentElement.classList.contains('dark');
@@ -1877,7 +1932,7 @@
                 parsePriceValue(r.price) <= 0
             );
 
-            document.getElementById('outstandingModalTitle').textContent = `${MONTHS_EN[monthIdx]} 2026`;
+            document.getElementById('outstandingModalTitle').textContent = `${MONTHS_EN[monthIdx]} ${selectedYear}`;
             document.getElementById('outstandingModalCount').textContent = `${items.length} items`;
 
             const tbody = document.getElementById('outstandingModalBody');
@@ -1959,10 +2014,11 @@
                 const softcopyFilled = r.softcopy && r.softcopy !== '-' && !['–', '—', 'N/A', 'NA'].includes(r.softcopy.trim().toUpperCase());
                 const softcopyDisplay = softcopyFilled ? escapeHtml(r.softcopy) : '<span class="text-rose-500 font-semibold italic">Empty</span>';
                 const engineerDisplay = r.status === 'SubCon' ? '-' : escapeHtml(r.engineer);
+                const shortYear = YEAR_CONFIG[selectedYear]?.short || '26';
                 return `
                     <tr onclick="openModalById(${r.id})" class="hover:bg-indigo-50/40 transition-colors cursor-pointer">
-                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHtml(r.monthShort)} 26</span></td>
-                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate font-mono text-slate-600" title="${escapeHtml(r.receiptDate)}">${escapeHtml(r.receiptDate)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHtml(r.monthShort)} ${shortYear}</span></td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap font-mono text-slate-600">${escapeHtml(r.receiptDate)}</td>
                         <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate font-semibold text-slate-800" title="${escapeHtml(r.company)}">${escapeHtml(r.company)}</td>
                         <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate font-mono font-semibold text-indigo-700" title="${escapeHtml(r.wo)}">${escapeHtml(r.wo)}</td>
                         <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate text-slate-700" title="${escapeHtml(r.product)}">${escapeHtml(r.product)}</td>
@@ -2080,6 +2136,7 @@
             let savedTheme = 'light';
             try { savedTheme = localStorage.getItem('cert_tracker_theme') || 'light'; } catch (_e) {}
             applyTheme(savedTheme);
+            updateYearMenuStyles();
             updateStatusPillStyles();
             syncDataFromSheets();
 
