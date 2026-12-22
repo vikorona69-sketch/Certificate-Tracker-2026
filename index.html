@@ -146,7 +146,8 @@
         html.dark .card-surface,
         html.dark section > div > .bg-white,
         html.dark #monthDropdownMenu,
-        html.dark #detailModal > div {
+        html.dark #detailModal > div,
+        html.dark #outstandingModal > div {
             background-color: rgba(17, 24, 39, 0.88) !important;
             border-color: rgba(51, 65, 85, 0.65) !important;
             box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6) !important;
@@ -568,10 +569,32 @@
                     <h2 class="text-sm font-bold text-slate-900">Top 8 Companies</h2>
                     <p id="companySubtitle" class="text-xs text-slate-500">Work Order volume per company — All Months</p>
                 </div>
-                <div class="h-64">
-                    <canvas id="companyChart"></canvas>
+                <div class="overflow-x-auto">
+                    <div class="h-64 min-w-[680px] lg:min-w-0">
+                        <canvas id="companyChart"></canvas>
+                    </div>
                 </div>
             </div>
+        </section>
+
+        <!-- Monthly Price Summary (IDR) Section -->
+        <section class="card-surface rounded-2xl p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Monthly Price Summary (IDR)</h2>
+                </div>
+                <span id="priceGrandTotalBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                    Total 2026: Rp 0
+                </span>
+            </div>
+
+            <!-- Price Summary Bar Chart -->
+            <div class="h-60">
+                <canvas id="priceChart"></canvas>
+            </div>
+
+            <!-- 12 Months Breakdown Cards -->
+            <div id="monthlyPriceGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
         </section>
 
         <!-- Data Table Section -->
@@ -587,22 +610,23 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full min-w-[920px] lg:min-w-0 lg:table-fixed text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                            <th onclick="sortByColumn('monthIdx')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Month <span id="sort-monthIdx" class="text-slate-300">↕</span></th>
-                            <th onclick="sortByColumn('receiptDate')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Receipt Date <span id="sort-receiptDate" class="text-slate-300">↕</span></th>
-                            <th onclick="sortByColumn('company')" class="px-4 py-3 cursor-pointer hover:text-slate-900">Company <span id="sort-company" class="text-slate-300">↕</span></th>
-                            <th onclick="sortByColumn('wo')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">WO# <span id="sort-wo" class="text-slate-300">↕</span></th>
-                            <th onclick="sortByColumn('product')" class="px-4 py-3 cursor-pointer hover:text-slate-900">Product Name <span id="sort-product" class="text-slate-300">↕</span></th>
-                            <th onclick="sortByColumn('colL')" class="px-4 py-3 cursor-pointer bg-indigo-50/70 text-indigo-800 whitespace-nowrap">Calibration (L) <span id="sort-colL" class="text-indigo-400">↕</span></th>
-                            <th class="px-4 py-3 whitespace-nowrap">Engineer</th>
-                            <th onclick="sortByColumn('status')" class="px-4 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Status <span id="sort-status" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('monthIdx')" class="lg:w-[7%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Month <span id="sort-monthIdx" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('receiptDate')" class="lg:w-[10%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Receipt <span id="sort-receiptDate" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('company')" class="lg:w-[15%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">Company <span id="sort-company" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('wo')" class="lg:w-[12%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">WO# <span id="sort-wo" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('product')" class="lg:w-[15%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">Product <span id="sort-product" class="text-slate-300">↕</span></th>
+                            <th onclick="sortByColumn('softcopy')" class="lg:w-[10%] px-3 lg:px-2.5 py-3 cursor-pointer bg-indigo-50/70 text-indigo-800 whitespace-nowrap lg:truncate">Softcopy (N) <span id="sort-softcopy" class="text-indigo-400">↕</span></th>
+                            <th onclick="sortByColumn('price')" class="lg:w-[11%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap lg:truncate">Price (J) <span id="sort-price" class="text-slate-300">↕</span></th>
+                            <th class="lg:w-[10%] px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate">Engineer</th>
+                            <th onclick="sortByColumn('status')" class="lg:w-[10%] px-3 lg:px-2.5 py-3 cursor-pointer hover:text-slate-900 whitespace-nowrap">Status <span id="sort-status" class="text-slate-300">↕</span></th>
                         </tr>
                     </thead>
                     <tbody id="dataTableBody" class="divide-y divide-slate-100 text-xs">
                         <tr>
-                            <td colspan="8" class="px-4 py-10 text-center text-slate-400">Loading data...</td>
+                            <td colspan="9" class="px-4 py-10 text-center text-slate-400">Loading data...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -636,6 +660,12 @@
             <span>Data Source: Google Sheets</span>
         </div>
     </footer>
+
+    <!-- Floating Sync Now Button (Follows Scroll) -->
+    <button id="floatingSyncBtn" onclick="syncDataFromSheets()" title="Sync Now" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:from-indigo-700 active:to-violet-700 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-900/40 border border-indigo-400/30 transition-all duration-200 opacity-0 translate-y-3 pointer-events-none cursor-pointer">
+        <i id="floatingSyncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+        <span>Sync Now</span>
+    </button>
 
     <!-- Read-Only Detail Modal -->
     <div id="detailModal" onclick="if (event.target === this) closeModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -687,9 +717,53 @@
                     <div><span class="text-slate-400 font-semibold">SO#:</span> <span id="modalSo" class="font-mono text-slate-800">-</span></div>
                     <div><span class="text-slate-400 font-semibold">Invoice#:</span> <span id="modalInvoice" class="font-mono text-slate-800">-</span></div>
                     <div><span class="text-slate-400 font-semibold">Range:</span> <span id="modalRange" class="text-slate-800">-</span></div>
+                    <div class="sm:col-span-2"><span class="text-slate-400 font-semibold">Price (J):</span> <span id="modalPrice" class="font-mono font-semibold text-slate-800">-</span></div>
                     <div class="sm:col-span-2"><span class="text-slate-400 font-semibold">Engineer:</span> <span id="modalEngineer" class="font-semibold text-slate-800">-</span></div>
                     <div class="sm:col-span-2"><span class="text-slate-400 font-semibold">Remark:</span> <span id="modalRemark" class="text-slate-800">-</span></div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Outstanding Price Modal -->
+    <div id="outstandingModal" onclick="if (event.target === this) closeOutstandingModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-enter bg-white border border-slate-200 rounded-2xl max-w-5xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Outstanding Price
+                    </span>
+                    <h3 id="outstandingModalTitle" class="text-base font-bold text-slate-900">Month 2026</h3>
+                    <span id="outstandingModalCount" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">0 items</span>
+                </div>
+                <button type="button" onclick="closeOutstandingModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="overflow-x-auto overflow-y-auto flex-1">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-50/95 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3 whitespace-nowrap">#</th>
+                            <th class="px-4 py-3 whitespace-nowrap">Company</th>
+                            <th class="px-4 py-3 whitespace-nowrap">WO#</th>
+                            <th class="px-4 py-3 whitespace-nowrap">Nama Alat (Product)</th>
+                            <th class="px-4 py-3 whitespace-nowrap">Model / P/N</th>
+                            <th class="px-4 py-3 whitespace-nowrap">S/N</th>
+                            <th class="px-4 py-3 whitespace-nowrap">PO#</th>
+                            <th class="px-4 py-3 whitespace-nowrap">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outstandingModalBody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+            </div>
+            <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                <button id="outstandingFilterMonthBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition cursor-pointer">
+                    Filter Dashboard ke Bulan Ini
+                </button>
+                <button type="button" onclick="closeOutstandingModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                    Tutup
+                </button>
             </div>
         </div>
     </div>
@@ -741,6 +815,8 @@
         let monthlyChartInstance = null;
         let statusChartInstance = null;
         let companyChartInstance = null;
+        let priceChartInstance = null;
+        let activeOutstandingMonth = null;
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -751,12 +827,35 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function parsePriceValue(raw) {
+            if (raw === null || raw === undefined) return 0;
+            const cleaned = String(raw).replace(/[^0-9]/g, '');
+            if (!cleaned) return 0;
+            const num = parseInt(cleaned, 10);
+            return Number.isNaN(num) ? 0 : num;
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + Math.round(num || 0).toLocaleString('id-ID');
+        }
+
+        function getPriceDisplayHtml(rawPrice, status) {
+            if (status === 'Cancel') {
+                return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Cancel</span>';
+            }
+            const val = parsePriceValue(rawPrice);
+            if (val > 0) {
+                return `<span class="font-mono font-semibold text-emerald-700">${formatRupiah(val)}</span>`;
+            }
+            return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Outstanding</span>';
+        }
+
         // ==========================================
         // CORE RULE: 4-STATUS ENGINE (Cancel / SubCon / Completed / Pending)
         // - Cancel: jika ada tanda CANCEL/BATAL/flag isRedText
-        // - SubCon: jika Kolom P (Engineer) mengandung nama: Trial, Goodwill, Beslab, Megah, Kemenkes
-        // - Completed: jika Kolom L terisi (bukan kosong / "-")
-        // - Pending: jika Kolom L kosong / "-"
+        // - SubCon: jika Kolom P (Engineer) mengandung nama: Trial, Goodwill, Beslab, Megah, Kemenkes, Global Quality
+        // - Completed: jika Kolom N (Softcopy Released) terisi (bukan kosong / "-")
+        // - Pending: jika Kolom N (Softcopy Released) kosong / "-"
         // SubCon tidak termasuk dalam Completed, Pending, maupun Cancel.
         // ==========================================
         const SUBCON_ENGINEER_KEYWORDS = [
@@ -764,7 +863,8 @@
             'GOODWILL',
             'BESLAB',
             'MEGAH',
-            'KEMENKES'
+            'KEMENKES',
+            'GLOBAL QUALITY'
         ];
 
         function isSubConEngineer(rawEngineer) {
@@ -791,10 +891,10 @@
             return checkFields.some(val => /\b(CANCEL|CANCELLED|CANCELED|BATAL)\b/i.test(String(val ?? '')));
         }
 
-        function getStatusFromColumnL(rawColL, rowLike) {
-            if (isCancelledRow(rowLike || { colL: rawColL })) return 'Cancel';
+        function getStatusFromSoftcopy(rawSoftcopy, rowLike) {
+            if (isCancelledRow(rowLike || { softcopy: rawSoftcopy })) return 'Cancel';
             if (isSubConEngineer(rowLike?.engineer)) return 'SubCon';
-            const cleaned = String(rawColL ?? '').trim().toUpperCase();
+            const cleaned = String(rawSoftcopy ?? '').trim().toUpperCase();
             const isCompleted = cleaned !== '' && !['-', '–', '—', 'N/A', 'NA'].includes(cleaned);
             return isCompleted ? 'Completed' : 'Pending';
         }
@@ -833,7 +933,8 @@
             const rawC = String(r.rawC ?? r.wo ?? '').trim();
             const rawD = String(r.rawD ?? r.product ?? '').trim();
             const rawColL = String(r.colL ?? '').trim();
-            const status = getStatusFromColumnL(rawColL, r);
+            const rawSoftcopy = String(r.softcopy ?? '').trim();
+            const status = getStatusFromSoftcopy(rawSoftcopy, r);
 
             return {
                 id: index,
@@ -853,7 +954,7 @@
                 so: String(r.so ?? '').trim() || '-',
                 colL: rawColL,
                 dueDate: String(r.dueDate ?? '').trim() || '-',
-                softcopy: String(r.softcopy ?? '').trim() || '-',
+                softcopy: rawSoftcopy || '-',
                 hardcopy: String(r.hardcopy ?? '').trim() || '-',
                 engineer: String(r.engineer ?? '').trim() || '-',
                 siteStatus: String(r.siteStatus ?? '').trim() || '-',
@@ -1002,12 +1103,14 @@
         // ==========================================
         async function syncDataFromSheets() {
             const syncIcon = document.getElementById('syncIcon');
+            const floatingSyncIcon = document.getElementById('floatingSyncIcon');
             const badge = document.getElementById('syncStatusBadge');
             const dotPing = document.getElementById('liveDotPing');
             const dotCore = document.getElementById('liveDotCore');
             const fallbackBanner = document.getElementById('fallbackBanner');
 
             if (syncIcon) syncIcon.classList.add('animate-spin-sync');
+            if (floatingSyncIcon) floatingSyncIcon.classList.add('animate-spin-sync');
             if (badge) badge.textContent = 'Syncing...';
 
             let loadedLive = false;
@@ -1059,7 +1162,10 @@
                 kpiExcludedEl.textContent = `${excludedEmptyRowsCount} rows excluded (A, C & D empty)`;
             }
 
-            setTimeout(() => syncIcon.classList.remove('animate-spin-sync'), 400);
+            setTimeout(() => {
+                if (syncIcon) syncIcon.classList.remove('animate-spin-sync');
+                if (floatingSyncIcon) floatingSyncIcon.classList.remove('animate-spin-sync');
+            }, 400);
             updateLastUpdated();
             applyFiltersAndRender();
             resetCountdown();
@@ -1346,6 +1452,11 @@
 
             // 5. Sort records
             filteredRecords.sort((a, b) => {
+                if (sortCol === 'price') {
+                    const pa = parsePriceValue(a.price);
+                    const pb = parsePriceValue(b.price);
+                    return sortAsc ? pa - pb : pb - pa;
+                }
                 const va = a[sortCol] ?? '';
                 const vb = b[sortCol] ?? '';
                 if (typeof va === 'number' && typeof vb === 'number') {
@@ -1357,15 +1468,15 @@
             });
 
             // Sync table header sort indicators
-            ['monthIdx', 'receiptDate', 'company', 'wo', 'product', 'colL', 'status'].forEach(col => {
+            ['monthIdx', 'receiptDate', 'company', 'wo', 'product', 'softcopy', 'price', 'status'].forEach(col => {
                 const el = document.getElementById(`sort-${col}`);
                 if (!el) return;
                 if (sortCol === col) {
                     el.textContent = sortAsc ? '↑' : '↓';
-                    el.className = col === 'colL' ? 'text-indigo-700 font-bold' : 'text-indigo-600 font-bold';
+                    el.className = col === 'softcopy' ? 'text-indigo-700 font-bold' : 'text-indigo-600 font-bold';
                 } else {
                     el.textContent = '↕';
-                    el.className = col === 'colL' ? 'text-indigo-400' : 'text-slate-300';
+                    el.className = col === 'softcopy' ? 'text-indigo-400' : 'text-slate-300';
                 }
             });
 
@@ -1376,6 +1487,7 @@
             updateMonthlyChart();
             updateDoughnutChart(monthScoped);
             updateCompanyChart(monthScoped);
+            renderMonthlyPriceSummary();
             renderTable();
         }
 
@@ -1501,6 +1613,8 @@
                         if (elements && elements.length > 0) {
                             const clicked = elements[0].index;
                             selectMonth(selectedMonth === clicked ? 'ALL' : clicked);
+                        } else if (selectedMonth !== 'ALL') {
+                            selectMonth('ALL');
                         }
                     },
                     plugins: {
@@ -1629,6 +1743,177 @@
         }
 
         // ==========================================
+        // MONTHLY PRICE SUMMARY (CHART + 12 CARDS + OUTSTANDING MODAL)
+        // ==========================================
+        function renderMonthlyPriceSummary() {
+            const totals = Array(12).fill(0);
+            const counts = Array(12).fill(0);
+            const outstandingCounts = Array(12).fill(0);
+
+            allRecords.forEach(r => {
+                if (r.monthIdx >= 0 && r.monthIdx <= 11 && r.status !== 'Cancel') {
+                    counts[r.monthIdx]++;
+                    const val = parsePriceValue(r.price);
+                    if (val > 0) {
+                        totals[r.monthIdx] += val;
+                    } else {
+                        outstandingCounts[r.monthIdx]++;
+                    }
+                }
+            });
+
+            const grandTotal = totals.reduce((a, b) => a + b, 0);
+            const badge = document.getElementById('priceGrandTotalBadge');
+            if (badge) badge.textContent = `Total 2026: ${formatRupiah(grandTotal)}`;
+
+            // Update Price Chart
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#CBD5E1' : '#475569';
+            const gridColor = isDark ? '#1E293B' : '#F1F5F9';
+            const canvas = document.getElementById('priceChart');
+            if (canvas) {
+                const bgColors = MONTHS_SHORT.map((_, i) =>
+                    (selectedMonth === 'ALL' || selectedMonth === i) ? '#10B981' : 'rgba(16, 185, 129, 0.32)'
+                );
+                if (priceChartInstance) {
+                    priceChartInstance.data.datasets[0].data = totals;
+                    priceChartInstance.data.datasets[0].backgroundColor = bgColors;
+                    priceChartInstance.options.scales.x.ticks.color = tickColor;
+                    priceChartInstance.options.scales.y.ticks.color = tickColor;
+                    priceChartInstance.options.scales.y.grid.color = gridColor;
+                    priceChartInstance.update();
+                } else {
+                    priceChartInstance = new Chart(canvas.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: MONTHS_SHORT,
+                            datasets: [{
+                                label: 'Total Price (IDR)',
+                                data: totals,
+                                backgroundColor: bgColors,
+                                borderRadius: 6,
+                                maxBarThickness: 38
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            onClick: (_e, elements) => {
+                                if (elements && elements.length > 0) {
+                                    const clicked = elements[0].index;
+                                    selectMonth(selectedMonth === clicked ? 'ALL' : clicked);
+                                } else if (selectedMonth !== 'ALL') {
+                                    selectMonth('ALL');
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: (ctx) => formatRupiah(ctx.parsed.y)
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '600' } } },
+                                y: {
+                                    beginAtZero: true,
+                                    grid: { color: gridColor },
+                                    ticks: {
+                                        color: tickColor,
+                                        font: { family: 'Inter', size: 11 },
+                                        callback: (val) => {
+                                            if (val >= 1000000) return (val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 1) + ' jt';
+                                            if (val >= 1000) return (val / 1000).toFixed(0) + ' rb';
+                                            return val;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Render 12 Breakdown Cards
+            const grid = document.getElementById('monthlyPriceGrid');
+            if (!grid) return;
+
+            grid.innerHTML = MONTHS_EN.map((m, idx) => {
+                const isSelected = selectedMonth === idx;
+                const outCount = outstandingCounts[idx];
+                const outBadge = outCount > 0
+                    ? `<div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${outCount} Outstanding</div>`
+                    : counts[idx] > 0
+                        ? `<div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>All priced</div>`
+                        : `<div class="mt-1.5 text-[10px] text-slate-400">No data</div>`;
+
+                const clickAction = outCount > 0
+                    ? `openOutstandingModal(${idx})`
+                    : `selectMonth(${isSelected ? `'ALL'` : idx})`;
+
+                return `
+                    <button type="button" onclick="${clickAction}" class="text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                        isSelected
+                            ? 'bg-emerald-50/70 border-emerald-400 ring-2 ring-emerald-200/70'
+                            : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-indigo-300'
+                    }">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">${m}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${counts[idx]}</span>
+                        </div>
+                        <div class="mt-1.5 font-mono text-xs sm:text-sm font-extrabold text-slate-900 truncate">${formatRupiah(totals[idx])}</div>
+                        ${outBadge}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openOutstandingModal(monthIdx) {
+            activeOutstandingMonth = monthIdx;
+            const items = allRecords.filter(r =>
+                r.monthIdx === monthIdx &&
+                r.status !== 'Cancel' &&
+                parsePriceValue(r.price) <= 0
+            );
+
+            document.getElementById('outstandingModalTitle').textContent = `${MONTHS_EN[monthIdx]} 2026`;
+            document.getElementById('outstandingModalCount').textContent = `${items.length} items`;
+
+            const tbody = document.getElementById('outstandingModalBody');
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada item Outstanding di bulan ini.</td></tr>';
+            } else {
+                tbody.innerHTML = items.map((r, i) => `
+                    <tr class="hover:bg-amber-50/40 transition-colors">
+                        <td class="px-4 py-3 whitespace-nowrap text-slate-400 font-semibold">${i + 1}</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-semibold text-slate-800">${escapeHtml(r.company)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-mono font-semibold text-indigo-700">${escapeHtml(r.wo)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-slate-700">${escapeHtml(r.product)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-slate-600">${escapeHtml(r.pn)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-mono text-slate-600">${escapeHtml(r.sn)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-mono text-slate-700">${escapeHtml(r.po)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${getStatusBadgeHtml(r.status)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const filterBtn = document.getElementById('outstandingFilterMonthBtn');
+            if (filterBtn) {
+                filterBtn.onclick = () => {
+                    closeOutstandingModal();
+                    selectMonth(monthIdx);
+                };
+            }
+
+            document.getElementById('outstandingModal').classList.remove('hidden');
+        }
+
+        function closeOutstandingModal() {
+            document.getElementById('outstandingModal').classList.add('hidden');
+        }
+
+        // ==========================================
         // TABLE RENDERING & DETAIL MODAL
         // ==========================================
         function getStatusBadgeHtml(status) {
@@ -1666,22 +1951,25 @@
             if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
 
             if (slice.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">No records match the current filters.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">No records match the current filters.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = slice.map(r => {
-                const colLDisplay = r.colL ? escapeHtml(r.colL) : '<span class="text-rose-500 font-semibold italic">Empty</span>';
+                const softcopyFilled = r.softcopy && r.softcopy !== '-' && !['–', '—', 'N/A', 'NA'].includes(r.softcopy.trim().toUpperCase());
+                const softcopyDisplay = softcopyFilled ? escapeHtml(r.softcopy) : '<span class="text-rose-500 font-semibold italic">Empty</span>';
+                const engineerDisplay = r.status === 'SubCon' ? '-' : escapeHtml(r.engineer);
                 return `
                     <tr onclick="openModalById(${r.id})" class="hover:bg-indigo-50/40 transition-colors cursor-pointer">
-                        <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHtml(r.monthShort)} 26</span></td>
-                        <td class="px-4 py-3 whitespace-nowrap font-mono text-slate-600">${escapeHtml(r.receiptDate)}</td>
-                        <td class="px-4 py-3 font-semibold text-slate-800 max-w-[200px] truncate" title="${escapeHtml(r.company)}">${escapeHtml(r.company)}</td>
-                        <td class="px-4 py-3 whitespace-nowrap font-mono font-semibold text-indigo-700">${escapeHtml(r.wo)}</td>
-                        <td class="px-4 py-3 text-slate-700 max-w-[220px] truncate" title="${escapeHtml(r.product)}">${escapeHtml(r.product)}</td>
-                        <td class="px-4 py-3 whitespace-nowrap bg-indigo-50/30 font-mono text-indigo-900">${colLDisplay}</td>
-                        <td class="px-4 py-3 text-slate-600 max-w-[160px] truncate" title="${escapeHtml(r.engineer)}">${escapeHtml(r.engineer)}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">${getStatusBadgeHtml(r.status)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHtml(r.monthShort)} 26</span></td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate font-mono text-slate-600" title="${escapeHtml(r.receiptDate)}">${escapeHtml(r.receiptDate)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate font-semibold text-slate-800" title="${escapeHtml(r.company)}">${escapeHtml(r.company)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate font-mono font-semibold text-indigo-700" title="${escapeHtml(r.wo)}">${escapeHtml(r.wo)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate text-slate-700" title="${escapeHtml(r.product)}">${escapeHtml(r.product)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate bg-indigo-50/30 font-mono text-indigo-900" title="${escapeHtml(softcopyFilled ? r.softcopy : 'Empty')}">${softcopyDisplay}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate">${getPriceDisplayHtml(r.price, r.status)}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap lg:truncate text-slate-600" title="${escapeHtml(r.status === 'SubCon' ? '-' : r.engineer)}">${engineerDisplay}</td>
+                        <td class="px-3 lg:px-2.5 py-3 whitespace-nowrap">${getStatusBadgeHtml(r.status)}</td>
                     </tr>
                 `;
             }).join('');
@@ -1700,6 +1988,7 @@
             document.getElementById('modalSo').textContent = r.so;
             document.getElementById('modalInvoice').textContent = r.invoice;
             document.getElementById('modalRange').textContent = r.range;
+            document.getElementById('modalPrice').innerHTML = getPriceDisplayHtml(r.price, r.status);
             document.getElementById('modalEngineer').textContent = r.engineer;
             document.getElementById('modalRemark').textContent = r.remark;
 
@@ -1750,6 +2039,7 @@
                 updateMonthlyChart();
                 updateDoughnutChart(monthScoped);
                 updateCompanyChart(monthScoped);
+                renderMonthlyPriceSummary();
             }
         }
 
@@ -1792,6 +2082,19 @@
             applyTheme(savedTheme);
             updateStatusPillStyles();
             syncDataFromSheets();
+
+            // Show floating Sync Now button when scrolling down
+            const floatingSyncBtn = document.getElementById('floatingSyncBtn');
+            window.addEventListener('scroll', () => {
+                if (!floatingSyncBtn) return;
+                if (window.scrollY > 140) {
+                    floatingSyncBtn.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+                    floatingSyncBtn.classList.add('opacity-100', 'translate-y-0');
+                } else {
+                    floatingSyncBtn.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+                    floatingSyncBtn.classList.remove('opacity-100', 'translate-y-0');
+                }
+            }, { passive: true });
         };
     </script>
 </body>
