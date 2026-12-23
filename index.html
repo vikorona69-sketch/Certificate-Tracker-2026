@@ -753,6 +753,27 @@
         </div>
     </div>
 
+    <!-- PIC Detail Modal -->
+    <div id="picDetailModal" onclick="if (event.target === this) closePicDetailModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-enter bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="picModalBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border">PIC</span>
+                    <h3 id="picModalTitle" class="text-base font-bold text-slate-900">PIC Weekly Progress</h3>
+                </div>
+                <button type="button" onclick="closePicDetailModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="picModalContent" class="p-6 space-y-5 text-xs"></div>
+            <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closePicDetailModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ==========================================
         // CONSTANTS & APPLICATION STATE
@@ -798,6 +819,7 @@
         let selectedSite = 'ALL';
         let allRecords = [];
         let filteredRecords = [];
+        let monthlyExtraPrices = Array(12).fill(0);
         let excludedEmptyRowsCount = 0;
         let sortCol = 'monthIdx';
         let sortAsc = true;
@@ -855,7 +877,11 @@
 
         function parsePriceValue(raw) {
             if (raw === null || raw === undefined) return 0;
-            const cleaned = String(raw).replace(/[^0-9]/g, '');
+            let s = String(raw).trim();
+            if (!s) return 0;
+            // Handle decimal suffix like .00 or ,00 safely
+            s = s.replace(/[.,]\d{1,2}$/, '');
+            const cleaned = s.replace(/[^0-9]/g, '');
             if (!cleaned) return 0;
             const num = parseInt(cleaned, 10);
             return Number.isNaN(num) ? 0 : num;
@@ -1069,10 +1095,11 @@
         // ==========================================
         function parseRawRows(rawMatrix) {
             const records = [];
+            const extraPrices = Array(12).fill(0);
             let currentSectionMonth = null;
             let skippedEmptyRows = 0;
 
-            for (let i = 0; i < rawMatrix.length; i++) {
+            for (let i = 1; i < rawMatrix.length; i++) {
                 const row = (rawMatrix[i] || []).map(c => String(c ?? '').trim());
                 const colA = (row[0] ?? '').toString().trim();
                 const colB = (row[1] ?? '').toString().trim();
@@ -1111,7 +1138,12 @@
                 }
 
                 // Skip rows where Product Name (Kolom D) contains "On Site Charge" / "On-Site Charge"
+                // from certificate counts/status, but keep their price in Monthly Price Summary
                 if (/ON[\s\-]*SITE\s*CHARGE/i.test(colD)) {
+                    const mIdx = currentSectionMonth !== null ? currentSectionMonth : detectMonthIdx(colA);
+                    if (mIdx !== null && mIdx >= 0 && mIdx <= 11) {
+                        extraPrices[mIdx] += parsePriceValue(row[9]);
+                    }
                     continue;
                 }
 
@@ -1138,7 +1170,7 @@
                 }, records.length));
             }
 
-            return { records, skippedEmptyRows };
+            return { records, extraPrices, skippedEmptyRows };
         }
 
         // ==========================================
@@ -1172,6 +1204,7 @@
                         const result = parseRawRows(parsed.data);
                         if (result.records.length > 0) {
                             allRecords = result.records;
+                            monthlyExtraPrices = result.extraPrices || Array(12).fill(0);
                             excludedEmptyRowsCount = result.skippedEmptyRows;
                             loadedLive = true;
                             break;
@@ -1190,6 +1223,7 @@
             } else {
                 const fallbackResult = parseRawRows(FALLBACK_RAW_MATRIX);
                 allRecords = fallbackResult.records;
+                monthlyExtraPrices = fallbackResult.extraPrices || Array(12).fill(0);
                 excludedEmptyRowsCount = fallbackResult.skippedEmptyRows;
                 if (badge) badge.textContent = 'Snapshot Mode';
                 if (dotPing) dotPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75';
@@ -1522,70 +1556,64 @@
                     : String(vb).localeCompare(String(va), undefined, { numeric: true, sensitivity: 'base' });
             });
 
-            // Sync table header sort indicators
-            ['monthIdx', 'receiptDate', 'company', 'wo', 'product', 'softcopy', 'price', 'engineer', 'status'].forEach(col => {
-                const el = document.getElementById(`sort-${col}`);
-                if (!el) return;
-                if (sortCol === col) {
-                    el.textContent = sortAsc ? '↑' : '↓';
-                    el.className = col === 'softcopy' ? 'text-indigo-700 font-bold' : 'text-indigo-600 font-bold';
-                } else {
-                    el.textContent = '↕';
-                    el.className = col === 'softcopy' ? 'text-indigo-400' : 'text-slate-300';
-                }
-            });
+            // Update strip count
+            const stripEl = document.getElementById('stripFilteredCount');
+            if (stripEl) stripEl.textContent = filteredRecords.length;
 
-            document.getElementById('stripFilteredCount').textContent = filteredRecords.length;
-
+            // Update dropdown, KPIs, charts, price summary, and table
             renderMonthDropdownMenu();
-            updateKPIs(monthScoped);
+            updateKPIs(searchScoped);
             updateMonthlyChart();
-            updateDoughnutChart(monthScoped);
-            updateCompanyChart(monthScoped);
+            updateDoughnutChart(searchScoped);
+            updateCompanyChart(searchScoped);
             renderMonthlyPriceSummary();
             renderTable();
         }
 
-        // ==========================================
-        // 5 KPI CARDS UPDATE (Cancel & SubCon terpisah dari Completed & Pending)
-        // ==========================================
         function updateKPIs(records) {
             const total = records.length;
             const completed = records.filter(r => r.status === 'Completed').length;
             const pending = records.filter(r => r.status === 'Pending').length;
             const cancel = records.filter(r => r.status === 'Cancel').length;
             const subcon = records.filter(r => r.status === 'SubCon').length;
-            const activeTotal = completed + pending;
 
+            const activeTotal = completed + pending;
             const compPct = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : 0;
             const pendPct = activeTotal > 0 ? Math.max(0, 100 - compPct) : 0;
             const cancelPct = total > 0 ? Math.round((cancel / total) * 100) : 0;
             const subconPct = total > 0 ? Math.round((subcon / total) * 100) : 0;
 
-            document.getElementById('kpiTotal').textContent = total;
-            document.getElementById('kpiCompleted').textContent = completed;
-            document.getElementById('kpiCompletedPct').textContent = `${compPct}%`;
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
 
-            document.getElementById('kpiPending').textContent = pending;
-            document.getElementById('kpiPendingPct').textContent = `${pendPct}%`;
+            setText('kpiTotal', total);
+            setText('kpiCompleted', completed);
+            setText('kpiCompletedPct', `${compPct}%`);
+            setText('kpiPending', pending);
+            setText('kpiPendingPct', `${pendPct}%`);
+            setText('kpiCancel', cancel);
+            setText('kpiCancelPct', `${cancelPct}%`);
+            setText('kpiSubCon', subcon);
+            setText('kpiSubConPct', `${subconPct}%`);
+            setText('kpiRate', `${compPct}%`);
 
-            document.getElementById('kpiCancel').textContent = cancel;
-            document.getElementById('kpiCancelPct').textContent = `${cancelPct}%`;
+            const segComp = document.getElementById('segCompleted');
+            const segPend = document.getElementById('segPending');
+            if (segComp) segComp.style.width = `${compPct}%`;
+            if (segPend) segPend.style.width = `${pendPct}%`;
 
-            document.getElementById('kpiSubCon').textContent = subcon;
-            document.getElementById('kpiSubConPct').textContent = `${subconPct}%`;
-
-            document.getElementById('kpiRate').textContent = `${compPct}%`;
-            document.getElementById('segCompleted').style.width = `${compPct}%`;
-            document.getElementById('segPending').style.width = `${pendPct}%`;
-            document.getElementById('rateDoneLabel').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Done (${compPct}%)`;
-            document.getElementById('ratePendLabel').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>Pend (${pendPct}%)`;
+            const doneLbl = document.getElementById('rateDoneLabel');
+            const pendLbl = document.getElementById('ratePendLabel');
+            if (doneLbl) doneLbl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Done (${compPct}%)`;
+            if (pendLbl) pendLbl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>Pend (${pendPct}%)`;
         }
 
-        // ==========================================
-        // CHARTS (Chart.js — Completed, Pending, Cancel, SubCon)
-        // ==========================================
         function updateMonthlyChart() {
+            const canvas = document.getElementById('monthlyChart');
+            if (!canvas) return;
+
             const isDark = document.documentElement.classList.contains('dark');
             const tickColor = isDark ? '#CBD5E1' : '#475569';
             const gridColor = isDark ? '#1E293B' : '#F1F5F9';
@@ -1600,71 +1628,165 @@
                     if (r.status === 'Completed') completed[r.monthIdx]++;
                     else if (r.status === 'Pending') pending[r.monthIdx]++;
                     else if (r.status === 'Cancel') cancel[r.monthIdx]++;
-                    else subcon[r.monthIdx]++;
+                    else if (r.status === 'SubCon') subcon[r.monthIdx]++;
                 }
             });
 
-            const colorize = (hex, idx) => (selectedMonth === 'ALL' || selectedMonth === idx) ? hex : hex + '59';
+            const completedPctPlugin = {
+                id: 'completedPctPlugin',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const lastMeta = chart.getDatasetMeta(chart.data.datasets.length - 1);
+                    if (!lastMeta || !lastMeta.data) return;
 
-            const canvas = document.getElementById('monthlyChart');
-            if (!canvas) return;
+                    chart._picHitboxes = [];
+                    const hoveredIdx = typeof chart._hoveredPicIdx === 'number' ? chart._hoveredPicIdx : -1;
 
+                    const picColorMap = {
+                        AFKAR:     { text: isDark ? '#A5B4FC' : '#4338CA', bg: isDark ? 'rgba(99,102,241,0.22)' : '#EEF2FF', border: isDark ? 'rgba(129,140,248,0.55)' : '#A5B4FC' },
+                        DANAR:     { text: isDark ? '#6EE7B7' : '#047857', bg: isDark ? 'rgba(16,185,129,0.20)' : '#ECFDF5', border: isDark ? 'rgba(52,211,153,0.55)' : '#6EE7B7' },
+                        JEPSTEVEN: { text: isDark ? '#FCD34D' : '#B45309', bg: isDark ? 'rgba(245,158,11,0.20)' : '#FFFBEB', border: isDark ? 'rgba(251,191,36,0.55)' : '#FCD34D' },
+                        VIKO:      { text: isDark ? '#D8B4FE' : '#7E22CE', bg: isDark ? 'rgba(168,85,247,0.22)' : '#FAF5FF', border: isDark ? 'rgba(192,132,252,0.55)' : '#D8B4FE' },
+                        TOYIB:     { text: isDark ? '#FDA4AF' : '#BE123C', bg: isDark ? 'rgba(244,63,94,0.20)' : '#FFF1F2', border: isDark ? 'rgba(251,113,133,0.55)' : '#FDA4AF' }
+                    };
+
+                    ctx.save();
+                    lastMeta.data.forEach((bar, i) => {
+                        const totalActive = completed[i] + pending[i];
+                        const totalBar = completed[i] + pending[i] + cancel[i] + subcon[i];
+                        if (totalBar === 0) return;
+                        const pct = totalActive > 0 ? Math.round((completed[i] / totalActive) * 100) : 0;
+                        const isSel = selectedMonth === i;
+
+                        // Completed percentage
+                        ctx.font = 'bold 11px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillStyle = isSel ? '#10B981' : (isDark ? '#F1F5F9' : '#334155');
+                        ctx.fillText(`${pct}%`, bar.x, bar.y - 4);
+
+                        // PIC pill badge above percentage
+                        const pic = MONTHLY_PIC[i] || '';
+                        if (pic) {
+                            const shortPic = pic === 'JEPSTEVEN' ? 'JEP' : pic;
+                            const isHovered = hoveredIdx === i;
+                            const style = picColorMap[pic] || { text: '#475569', bg: '#F1F5F9', border: '#CBD5E1' };
+
+                            const fontSize = isHovered ? 11.5 : 9.5;
+                            const padX = isHovered ? 8 : 6;
+                            const padY = isHovered ? 4 : 2.5;
+                            ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+                            const textW = ctx.measureText(shortPic).width;
+                            const pillW = textW + padX * 2;
+                            const pillH = fontSize + padY * 2;
+                            const pillX = bar.x - pillW / 2;
+                            const pillY = bar.y - 20 - pillH;
+                            const r = pillH / 2;
+
+                            ctx.save();
+                            if (isHovered) {
+                                ctx.shadowColor = isDark ? 'rgba(0,0,0,0.65)' : 'rgba(15,23,42,0.22)';
+                                ctx.shadowBlur = 8;
+                                ctx.shadowOffsetY = 3;
+                            }
+                            ctx.beginPath();
+                            ctx.moveTo(pillX + r, pillY);
+                            ctx.lineTo(pillX + pillW - r, pillY);
+                            ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
+                            ctx.lineTo(pillX + pillW, pillY + pillH - r);
+                            ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
+                            ctx.lineTo(pillX + r, pillY + pillH);
+                            ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - r);
+                            ctx.lineTo(pillX, pillY + r);
+                            ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
+                            ctx.closePath();
+                            ctx.fillStyle = style.bg;
+                            ctx.fill();
+                            ctx.lineWidth = isHovered ? 1.8 : 1;
+                            ctx.strokeStyle = style.border;
+                            ctx.stroke();
+                            ctx.restore();
+
+                            ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillStyle = style.text;
+                            ctx.fillText(shortPic, bar.x, pillY + pillH / 2 + 0.5);
+
+                            chart._picHitboxes.push({
+                                monthIdx: i,
+                                pic,
+                                x1: pillX - 3,
+                                x2: pillX + pillW + 3,
+                                y1: pillY - 3,
+                                y2: pillY + pillH + 3
+                            });
+                        }
+                    });
+                    ctx.restore();
+                }
+            };
+
+            const dim = (hex, active) => active ? hex : `${hex}44`;
             const datasets = [
                 {
                     label: 'Completed',
                     data: completed,
-                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#10B981', i)),
-                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#047857' : 'transparent'),
-                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
-                    borderRadius: 4
+                    backgroundColor: MONTHS_SHORT.map((_, i) => dim('#10B981', selectedMonth === 'ALL' || selectedMonth === i)),
+                    borderRadius: 3,
+                    maxBarThickness: 36
                 },
                 {
                     label: 'Pending',
                     data: pending,
-                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#F43F5E', i)),
-                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#BE123C' : 'transparent'),
-                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
-                    borderRadius: 4
+                    backgroundColor: MONTHS_SHORT.map((_, i) => dim('#F43F5E', selectedMonth === 'ALL' || selectedMonth === i)),
+                    borderRadius: 3,
+                    maxBarThickness: 36
                 },
                 {
                     label: 'Cancel',
                     data: cancel,
-                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#64748B', i)),
-                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#334155' : 'transparent'),
-                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
-                    borderRadius: 4
+                    backgroundColor: MONTHS_SHORT.map((_, i) => dim('#64748B', selectedMonth === 'ALL' || selectedMonth === i)),
+                    borderRadius: 3,
+                    maxBarThickness: 36
                 },
                 {
                     label: 'SubCon',
                     data: subcon,
-                    backgroundColor: MONTHS_SHORT.map((_, i) => colorize('#9333EA', i)),
-                    borderColor: MONTHS_SHORT.map((_, i) => selectedMonth === i ? '#6B21A8' : 'transparent'),
-                    borderWidth: MONTHS_SHORT.map((_, i) => selectedMonth === i ? 2 : 0),
-                    borderRadius: 4
+                    backgroundColor: MONTHS_SHORT.map((_, i) => dim('#9333EA', selectedMonth === 'ALL' || selectedMonth === i)),
+                    borderRadius: 4,
+                    maxBarThickness: 36
                 }
             ];
 
-            if (monthlyChartInstance) {
-                monthlyChartInstance.data.labels = MONTHS_SHORT;
-                monthlyChartInstance.data.datasets = datasets;
-                monthlyChartInstance.options.plugins.legend.labels.color = tickColor;
-                monthlyChartInstance.options.scales.x.ticks.color = tickColor;
-                monthlyChartInstance.options.scales.y.ticks.color = tickColor;
-                monthlyChartInstance.options.scales.y.grid.color = gridColor;
-                monthlyChartInstance.update();
-                return;
-            }
+            if (monthlyChartInstance) monthlyChartInstance.destroy();
 
             monthlyChartInstance = new Chart(canvas.getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: MONTHS_SHORT,
-                    datasets: datasets
-                },
+                data: { labels: MONTHS_SHORT, datasets },
+                plugins: [completedPctPlugin],
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    onClick: (_e, elements) => {
+                    onHover: (event, elements, chart) => {
+                        const hit = (chart._picHitboxes || []).find(
+                            h => event.x >= h.x1 && event.x <= h.x2 && event.y >= h.y1 && event.y <= h.y2
+                        );
+                        const nextHover = hit ? hit.monthIdx : -1;
+                        if (chart._hoveredPicIdx !== nextHover) {
+                            chart._hoveredPicIdx = nextHover;
+                            chart.draw();
+                        }
+                        chart.canvas.style.cursor = (hit || (elements && elements.length > 0)) ? 'pointer' : 'default';
+                    },
+                    onClick: (event, elements, chart) => {
+                        const hit = (chart._picHitboxes || []).find(
+                            h => event.x >= h.x1 && event.x <= h.x2 && event.y >= h.y1 && event.y <= h.y2
+                        );
+                        if (hit) {
+                            openPicDetailModal(hit.pic, hit.monthIdx);
+                            return;
+                        }
                         if (elements && elements.length > 0) {
                             const clicked = elements[0].index;
                             selectMonth(selectedMonth === clicked ? 'ALL' : clicked);
@@ -1675,64 +1797,76 @@
                     plugins: {
                         legend: {
                             position: 'top',
-                            labels: { color: tickColor, usePointStyle: true, font: { family: 'Inter', size: 11, weight: '600' } }
-                        }
+                            labels: {
+                                color: tickColor,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 20,
+                                font: { family: 'Inter', size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: { mode: 'index', intersect: false }
                     },
                     scales: {
-                        x: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '600' } } },
-                        y: { stacked: true, beginAtZero: true, ticks: { color: tickColor, precision: 0, font: { family: 'Inter', size: 11 } }, grid: { color: gridColor } }
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '600' } }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grace: '22%',
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { family: 'Inter', size: 11 } }
+                        }
                     }
                 }
             });
         }
 
         function updateDoughnutChart(records) {
-            const isDark = document.documentElement.classList.contains('dark');
-            const tickColor = isDark ? '#CBD5E1' : '#475569';
-            const borderColor = isDark ? '#111827' : '#FFFFFF';
-
-            const completed = records.filter(r => r.status === 'Completed').length;
-            const pending = records.filter(r => r.status === 'Pending').length;
-            const cancel = records.filter(r => r.status === 'Cancel').length;
-            const subcon = records.filter(r => r.status === 'SubCon').length;
-            const activeTotal = completed + pending;
-            const pct = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : 0;
-            document.getElementById('doughnutCenterPct').textContent = `${pct}%`;
-
             const canvas = document.getElementById('statusChart');
             if (!canvas) return;
 
-            const labels = [`Completed (${completed})`, `Pending (${pending})`, `Cancel (${cancel})`, `SubCon (${subcon})`];
-            const dataValues = [completed, pending, cancel, subcon];
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#CBD5E1' : '#475569';
 
-            if (statusChartInstance) {
-                statusChartInstance.data.labels = labels;
-                statusChartInstance.data.datasets[0].data = dataValues;
-                statusChartInstance.data.datasets[0].borderColor = borderColor;
-                statusChartInstance.options.plugins.legend.labels.color = tickColor;
-                statusChartInstance.update();
-                return;
-            }
+            const completed = records.filter(r => r.status === 'Completed').length;
+            const pending = records.filter(r => r.status === 'Pending').length;
+            const activeTotal = completed + pending;
+            const rate = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : 0;
+
+            const centerEl = document.getElementById('doughnutCenterPct');
+            if (centerEl) centerEl.textContent = `${rate}%`;
+
+            if (statusChartInstance) statusChartInstance.destroy();
 
             statusChartInstance = new Chart(canvas.getContext('2d'), {
                 type: 'doughnut',
                 data: {
-                    labels: labels,
+                    labels: ['Completed', 'Pending'],
                     datasets: [{
-                        data: dataValues,
-                        backgroundColor: ['#10B981', '#F43F5E', '#64748B', '#9333EA'],
-                        borderWidth: 2,
-                        borderColor: borderColor
+                        data: [completed, pending],
+                        backgroundColor: ['#10B981', '#F43F5E'],
+                        borderWidth: 0,
+                        hoverOffset: 6
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '68%',
+                    cutout: '72%',
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: tickColor, usePointStyle: true, padding: 14, font: { family: 'Inter', size: 11, weight: '600' } }
+                            labels: {
+                                color: tickColor,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 16,
+                                font: { family: 'Inter', size: 11, weight: '600' }
+                            }
                         }
                     }
                 }
@@ -1740,79 +1874,94 @@
         }
 
         function updateCompanyChart(records) {
+            const canvas = document.getElementById('companyChart');
+            if (!canvas) return;
+
             const isDark = document.documentElement.classList.contains('dark');
             const tickColor = isDark ? '#CBD5E1' : '#475569';
             const gridColor = isDark ? '#1E293B' : '#F1F5F9';
 
-            const map = {};
+            const counts = {};
             records.forEach(r => {
-                const name = r.company.split('(')[0].trim() || r.company;
-                if (!map[name]) map[name] = { done: 0, pend: 0, cancel: 0, subcon: 0, total: 0 };
-                if (r.status === 'Completed') map[name].done++;
-                else if (r.status === 'Pending') map[name].pend++;
-                else if (r.status === 'Cancel') map[name].cancel++;
-                else map[name].subcon++;
-                map[name].total++;
+                const name = r.company && r.company !== '-' ? r.company : 'Unknown';
+                if (!counts[name]) counts[name] = { completed: 0, pending: 0, cancel: 0, subcon: 0, total: 0 };
+                if (r.status === 'Completed') counts[name].completed++;
+                else if (r.status === 'Pending') counts[name].pending++;
+                else if (r.status === 'Cancel') counts[name].cancel++;
+                else if (r.status === 'SubCon') counts[name].subcon++;
+                counts[name].total++;
             });
 
-            const top = Object.entries(map).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
-            const canvas = document.getElementById('companyChart');
-            if (!canvas) return;
+            const top = Object.entries(counts)
+                .sort((a, b) => b[1].total - a[1].total)
+                .slice(0, 8);
 
-            const labels = top.map(x => x[0]);
-            const datasets = [
-                { label: 'Completed', data: top.map(x => x[1].done), backgroundColor: '#10B981', borderRadius: 4, barThickness: 16 },
-                { label: 'Pending', data: top.map(x => x[1].pend), backgroundColor: '#F43F5E', borderRadius: 4, barThickness: 16 },
-                { label: 'Cancel', data: top.map(x => x[1].cancel), backgroundColor: '#64748B', borderRadius: 4, barThickness: 16 },
-                { label: 'SubCon', data: top.map(x => x[1].subcon), backgroundColor: '#9333EA', borderRadius: 4, barThickness: 16 }
-            ];
+            const labels = top.map(([name]) => name.length > 22 ? name.slice(0, 22) + '…' : name);
 
-            if (companyChartInstance) {
-                companyChartInstance.data.labels = labels;
-                companyChartInstance.data.datasets = datasets;
-                companyChartInstance.options.plugins.legend.labels.color = tickColor;
-                companyChartInstance.options.scales.x.ticks.color = tickColor;
-                companyChartInstance.options.scales.x.grid.color = gridColor;
-                companyChartInstance.options.scales.y.ticks.color = tickColor;
-                companyChartInstance.update();
-                return;
-            }
+            if (companyChartInstance) companyChartInstance.destroy();
 
             companyChartInstance = new Chart(canvas.getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: labels,
-                    datasets: datasets
+                    labels,
+                    datasets: [
+                        { label: 'Completed', data: top.map(([, v]) => v.completed), backgroundColor: '#10B981', borderRadius: 3 },
+                        { label: 'Pending', data: top.map(([, v]) => v.pending), backgroundColor: '#F43F5E', borderRadius: 3 },
+                        { label: 'Cancel', data: top.map(([, v]) => v.cancel), backgroundColor: '#64748B', borderRadius: 3 },
+                        { label: 'SubCon', data: top.map(([, v]) => v.subcon), backgroundColor: '#9333EA', borderRadius: 4 }
+                    ]
                 },
                 options: {
-                    indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { position: 'top', labels: { color: tickColor, usePointStyle: true, font: { family: 'Inter', size: 11, weight: '600' } } } },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: tickColor,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                font: { family: 'Inter', size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
                     scales: {
-                        x: { stacked: true, beginAtZero: true, ticks: { color: tickColor, precision: 0 }, grid: { color: gridColor } },
-                        y: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '500' } } }
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { family: 'Inter', size: 10, weight: '600' } }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { family: 'Inter', size: 11 } }
+                        }
                     }
                 }
             });
         }
 
-        // ==========================================
-        // MONTHLY PRICE SUMMARY (CHART + 12 CARDS + OUTSTANDING MODAL)
-        // ==========================================
         function renderMonthlyPriceSummary() {
-            const totals = Array(12).fill(0);
+            const totals = [...monthlyExtraPrices];
             const counts = Array(12).fill(0);
             const outstandingCounts = Array(12).fill(0);
 
             allRecords.forEach(r => {
-                if (r.monthIdx >= 0 && r.monthIdx <= 11 && r.status !== 'Cancel') {
-                    counts[r.monthIdx]++;
+                if (r.monthIdx >= 0 && r.monthIdx <= 11) {
                     const val = parsePriceValue(r.price);
                     if (val > 0) {
                         totals[r.monthIdx] += val;
-                    } else {
-                        outstandingCounts[r.monthIdx]++;
+                        if (r.status === 'Cancel') {
+                            console.info(`[Price Check - ${MONTHS_EN[r.monthIdx]}] Cancel row included: WO# ${r.wo} (${r.company}) = ${formatRupiah(val)}`);
+                        }
+                    }
+                    if (r.status !== 'Cancel') {
+                        counts[r.monthIdx]++;
+                        if (val <= 0) {
+                            outstandingCounts[r.monthIdx]++;
+                        }
                     }
                 }
             });
@@ -1830,64 +1979,57 @@
                 const bgColors = MONTHS_SHORT.map((_, i) =>
                     (selectedMonth === 'ALL' || selectedMonth === i) ? '#10B981' : 'rgba(16, 185, 129, 0.32)'
                 );
-                if (priceChartInstance) {
-                    priceChartInstance.data.datasets[0].data = totals;
-                    priceChartInstance.data.datasets[0].backgroundColor = bgColors;
-                    priceChartInstance.options.scales.x.ticks.color = tickColor;
-                    priceChartInstance.options.scales.y.ticks.color = tickColor;
-                    priceChartInstance.options.scales.y.grid.color = gridColor;
-                    priceChartInstance.update();
-                } else {
-                    priceChartInstance = new Chart(canvas.getContext('2d'), {
-                        type: 'bar',
-                        data: {
-                            labels: MONTHS_SHORT,
-                            datasets: [{
-                                label: 'Total Price (IDR)',
-                                data: totals,
-                                backgroundColor: bgColors,
-                                borderRadius: 6,
-                                maxBarThickness: 38
-                            }]
+
+                if (priceChartInstance) priceChartInstance.destroy();
+
+                priceChartInstance = new Chart(canvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: MONTHS_SHORT,
+                        datasets: [{
+                            label: 'Total Price (IDR)',
+                            data: totals,
+                            backgroundColor: bgColors,
+                            borderRadius: 6,
+                            maxBarThickness: 38
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        onClick: (_event, elements) => {
+                            if (elements && elements.length > 0) {
+                                const clicked = elements[0].index;
+                                selectMonth(selectedMonth === clicked ? 'ALL' : clicked);
+                            } else if (selectedMonth !== 'ALL') {
+                                selectMonth('ALL');
+                            }
                         },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            onClick: (_e, elements) => {
-                                if (elements && elements.length > 0) {
-                                    const clicked = elements[0].index;
-                                    selectMonth(selectedMonth === clicked ? 'ALL' : clicked);
-                                } else if (selectedMonth !== 'ALL') {
-                                    selectMonth('ALL');
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => formatRupiah(ctx.parsed.y)
                                 }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '600' } }
                             },
-                            plugins: {
-                                legend: { display: false },
-                                tooltip: {
-                                    callbacks: {
-                                        label: (ctx) => formatRupiah(ctx.parsed.y)
-                                    }
-                                }
-                            },
-                            scales: {
-                                x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11, weight: '600' } } },
-                                y: {
-                                    beginAtZero: true,
-                                    grid: { color: gridColor },
-                                    ticks: {
-                                        color: tickColor,
-                                        font: { family: 'Inter', size: 11 },
-                                        callback: (val) => {
-                                            if (val >= 1000000) return (val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 1) + ' jt';
-                                            if (val >= 1000) return (val / 1000).toFixed(0) + ' rb';
-                                            return val;
-                                        }
-                                    }
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: {
+                                    color: tickColor,
+                                    font: { family: 'Inter', size: 11 },
+                                    callback: (val) => val >= 1000000 ? `${Math.round(val / 1000000)} jt` : val.toLocaleString('id-ID')
                                 }
                             }
                         }
-                    });
-                }
+                    }
+                });
             }
 
             // Render 12 Breakdown Cards
@@ -1966,6 +2108,186 @@
 
         function closeOutstandingModal() {
             document.getElementById('outstandingModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // MONTHLY PIC ASSIGNMENT & WEEKLY PROGRESS
+        // ==========================================
+        const MONTHLY_PIC = [
+            'AFKAR', 'DANAR', 'JEPSTEVEN', 'VIKO', 'AFKAR', 'JEPSTEVEN',
+            'DANAR', 'VIKO', 'AFKAR', 'DANAR', 'TOYIB', 'VIKO'
+        ];
+
+        const PIC_STYLES = {
+            AFKAR:     { badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', bar: 'bg-indigo-500', dot: 'bg-indigo-500' },
+            DANAR:     { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', bar: 'bg-emerald-500', dot: 'bg-emerald-500' },
+            JEPSTEVEN: { badge: 'bg-amber-50 text-amber-700 border-amber-200', bar: 'bg-amber-500', dot: 'bg-amber-500' },
+            VIKO:      { badge: 'bg-purple-50 text-purple-700 border-purple-200', bar: 'bg-purple-500', dot: 'bg-purple-500' },
+            TOYIB:     { badge: 'bg-rose-50 text-rose-700 border-rose-200', bar: 'bg-rose-500', dot: 'bg-rose-500' }
+        };
+
+        function parseSheetDate(raw) {
+            if (!raw || raw === '-') return null;
+            const s = String(raw).trim();
+            // Format: 22-Dec-26 or 22-Dec-2026
+            const m = s.match(/^(\d{1,2})[\s\-\/]([A-Za-z]+)[\s\-\/](\d{2,4})$/);
+            if (m) {
+                const day = parseInt(m[1], 10);
+                const mIdx = MONTH_ALIASES[m[2].toUpperCase()];
+                let yr = parseInt(m[3], 10);
+                if (yr < 100) yr += 2000;
+                if (mIdx !== undefined && !Number.isNaN(day) && !Number.isNaN(yr)) {
+                    return new Date(yr, mIdx, day);
+                }
+            }
+            const parsed = Date.parse(s);
+            return Number.isNaN(parsed) ? null : new Date(parsed);
+        }
+
+        function calcWeeklyGain(records) {
+            const active = records.filter(r => r.status === 'Completed' || r.status === 'Pending');
+            const activeTotal = active.length;
+            if (activeTotal === 0) {
+                return {
+                    pct: 0,
+                    gainPct: 0,
+                    gainCount: 0,
+                    completed: 0,
+                    activeTotal: 0,
+                    weeklySeries: [0, 0, 0, 0],
+                    weeklyCounts: [0, 0, 0, 0],
+                    cumulativeSeries: [0, 0, 0, 0],
+                    cumulativeCounts: [0, 0, 0, 0]
+                };
+            }
+
+            const completedList = active.filter(r => r.status === 'Completed');
+            const completed = completedList.length;
+            const pct = Math.round((completed / activeTotal) * 100);
+
+            const now = new Date();
+            const dayMs = 24 * 60 * 60 * 1000;
+            const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            const weeklyCounts = [0, 0, 0, 0]; // [W-3, W-2, W-1, This Week]
+
+            completedList.forEach(r => {
+                const d = parseSheetDate(r.softcopy);
+                if (!d) return;
+                const diffDays = Math.floor((todayEnd - d) / dayMs);
+                if (diffDays >= 0 && diffDays < 7) weeklyCounts[3]++;
+                else if (diffDays >= 7 && diffDays < 14) weeklyCounts[2]++;
+                else if (diffDays >= 14 && diffDays < 21) weeklyCounts[1]++;
+                else if (diffDays >= 21 && diffDays < 28) weeklyCounts[0]++;
+            });
+
+            const weeklySeries = weeklyCounts.map(c => Math.round((c / activeTotal) * 100));
+            const cumulativeCounts = [
+                Math.max(0, completed - weeklyCounts[3] - weeklyCounts[2] - weeklyCounts[1]),
+                Math.max(0, completed - weeklyCounts[3] - weeklyCounts[2]),
+                Math.max(0, completed - weeklyCounts[3]),
+                completed
+            ];
+            const cumulativeSeries = cumulativeCounts.map(c => Math.round((c / activeTotal) * 100));
+            const gainCount = weeklyCounts[3];
+            const gainPct = weeklySeries[3];
+            return { pct, gainPct, gainCount, completed, activeTotal, weeklySeries, weeklyCounts, cumulativeSeries, cumulativeCounts };
+        }
+
+        function renderMonthlyPicSection() {
+            // Kept for backward compatibility; PIC labels are now integrated into the Monthly Certificate Summary chart
+        }
+
+        function openPicDetailModal(pic, clickedMonthIdx) {
+            const st = PIC_STYLES[pic] || PIC_STYLES.AFKAR;
+            const picMonthIdxs = MONTHLY_PIC
+                .map((p, idx) => p === pic ? idx : -1)
+                .filter(idx => idx !== -1);
+            const monthsAssigned = picMonthIdxs.map(idx => MONTHS_SHORT[idx]);
+            const picRecords = allRecords.filter(r => picMonthIdxs.includes(r.monthIdx));
+            const stats = calcWeeklyGain(picRecords);
+
+            const badgeEl = document.getElementById('picModalBadge');
+            if (badgeEl) {
+                badgeEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.badge}`;
+                badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${pic}`;
+            }
+            const titleEl = document.getElementById('picModalTitle');
+            if (titleEl) {
+                titleEl.textContent = `Weekly Progress — ${selectedYear}`;
+            }
+
+            const weekLabels = ['W-3', 'W-2', 'W-1', 'Now'];
+            const miniBarsHtml = stats.cumulativeCounts.map((cumCount, i) => {
+                const wpct = stats.cumulativeSeries[i];
+                const h = wpct > 0 ? Math.max(12, wpct) : 4;
+                return `
+                    <div class="flex flex-col items-center gap-1 flex-1" title="${weekLabels[i]}: ${cumCount} / ${stats.activeTotal} sertifikat (${wpct}%)">
+                        <span class="text-[11px] font-bold ${wpct > 0 ? 'text-slate-800' : 'text-slate-400'}">${wpct}%</span>
+                        <div class="w-full h-16 flex items-end justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-100 p-1">
+                            <div class="w-full ${wpct > 0 ? st.bar : 'bg-slate-200'} rounded-t-md transition-all duration-300" style="height: ${h}%"></div>
+                        </div>
+                        <span class="text-[10px] font-semibold text-slate-600">${weekLabels[i]}</span>
+                        <span class="text-[9px] text-slate-400">${cumCount} cert</span>
+                    </div>
+                `;
+            }).join('');
+
+            const perMonthRows = picMonthIdxs.map(idx => {
+                const mRecords = allRecords.filter(r => r.monthIdx === idx);
+                const mStats = calcWeeklyGain(mRecords);
+                const isClicked = idx === clickedMonthIdx;
+                return `
+                    <button type="button" onclick="closePicDetailModal(); selectMonth(${idx})" class="w-full text-left flex items-center justify-between gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
+                        isClicked ? 'bg-indigo-50/70 border-indigo-300' : 'bg-slate-50/70 hover:bg-slate-100/70 border-slate-200'
+                    }">
+                        <div>
+                            <div class="font-bold text-slate-800">${MONTHS_EN[idx]} ${selectedYear}</div>
+                            <div class="text-[11px] text-slate-500">${mStats.completed} / ${mStats.activeTotal} completed</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm font-extrabold text-slate-900 tabular-nums">${mStats.pct}%</div>
+                            <div class="text-[10px] font-bold ${mStats.gainPct > 0 ? 'text-emerald-600' : 'text-slate-400'}">${mStats.gainPct > 0 ? `+${mStats.gainPct}% / 7d` : '0% / 7d'}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const contentEl = document.getElementById('picModalContent');
+            if (contentEl) {
+                contentEl.innerHTML = `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 font-semibold">Bulan Tugas: <strong class="text-slate-800">${monthsAssigned.join(', ')}</strong></span>
+                            <span class="text-xl font-extrabold text-slate-900 tabular-nums">${stats.pct}%</span>
+                        </div>
+                        <div class="mt-2.5 h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+                            <div class="${st.bar} h-full rounded-full transition-all duration-500" style="width: ${stats.pct}%"></div>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between text-[11px]">
+                            <span class="font-semibold text-slate-600">${stats.completed} / ${stats.activeTotal} sertifikat selesai</span>
+                            <span class="font-bold ${stats.gainPct > 0 ? 'text-emerald-600' : 'text-slate-400'}">
+                                ${stats.gainPct > 0 ? `+${stats.gainPct}% (${stats.gainCount} cert / 7 hari)` : '0% minggu ini'}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Total Persen 4 Minggu Terakhir</div>
+                        <div class="flex items-end gap-2">${miniBarsHtml}</div>
+                    </div>
+
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Breakdown Bulan (Klik untuk filter)</div>
+                        <div class="space-y-2">${perMonthRows}</div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('picDetailModal').classList.remove('hidden');
+        }
+
+        function closePicDetailModal() {
+            document.getElementById('picDetailModal').classList.add('hidden');
         }
 
         // ==========================================
